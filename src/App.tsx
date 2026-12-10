@@ -11,6 +11,7 @@ import {
   Sparkles,
   Sun,
   TrendingUp,
+  User,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ import {
   INITIAL_RUNS,
   INITIAL_STUDENTS,
   INITIAL_WORKOUT_PLANS,
+  SELF_ATHLETE_ID,
 } from './data/initialData';
 import { makeOrderedDocId, signInWithGoogle, signOutFirebase } from './firebase';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -158,6 +160,7 @@ export default function App() {
 
   const [plansOpen, setPlansOpen] = useState(false);
   const [openCreateStudentForm, setOpenCreateStudentForm] = useState(false);
+  const [openPlansTrigger, setOpenPlansTrigger] = useState(0);
   const [preselectedExerciseId, setPreselectedExerciseId] = useState<string | null>(null);
   const [prefilledCoachQuestion, setPrefilledCoachQuestion] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -169,24 +172,39 @@ export default function App() {
     }, 3500);
   }, []);
 
-  const isTrainerMode =
+  const [viewAsStudent, setViewAsStudent] = usePersistentState<boolean>(
+    'hp_view_as_student_v1',
+    false
+  );
+
+  const hasTrainerPlan =
     profile.plan !== 'athlete' && profile.plan !== 'free';
+
+  const isTrainerMode = hasTrainerPlan && !viewAsStudent;
 
   const navItems = isTrainerMode ? TRAINER_NAV_ITEMS : ATHLETE_NAV_ITEMS;
 
-  const primaryStudentId = students[0]?.id || 'self';
+  const personalStreakDays = useMemo(() => {
+    const joinedChallenge = challenges.find((c) => c.joined);
+    return joinedChallenge ? joinedChallenge.completedDays : 0;
+  }, [challenges]);
 
   const activeStudent = useMemo(() => {
     if (!isTrainerMode) {
-      const base = students[0] || INITIAL_STUDENTS[0];
       return {
-        ...base,
-        id: primaryStudentId,
+        id: SELF_ATHLETE_ID,
         name: profile.name,
         initials: profile.initials,
         goal: profile.goal,
         level: profile.level,
+        age: 30,
+        weightKg: 75,
+        heightCm: 175,
         weeklyRunGoalKm,
+        best5kMinutes: 25,
+        status: 'Ativo' as const,
+        streakDays: personalStreakDays,
+        lastCheckInDate: null,
         restrictions: undefined,
       };
     }
@@ -199,38 +217,68 @@ export default function App() {
     isTrainerMode,
     students,
     selectedStudentId,
-    primaryStudentId,
     profile.name,
     profile.initials,
     profile.goal,
     profile.level,
     weeklyRunGoalKm,
+    personalStreakDays,
   ]);
 
+  const clientIds = useMemo(() => new Set(students.map((s) => s.id)), [students]);
+
   const activeStudentLoads = useMemo(() => {
-    if (!isTrainerMode) return loads;
+    if (!isTrainerMode) {
+      return loads.filter(
+        (entry) =>
+          entry.studentId === SELF_ATHLETE_ID ||
+          (!entry.studentId && !hasTrainerPlan) ||
+          (entry.studentId ? !clientIds.has(entry.studentId) && entry.studentId === SELF_ATHLETE_ID : false)
+      );
+    }
     return loads.filter(
       (entry) =>
         entry.studentId === activeStudent.id ||
-        (!entry.studentId && activeStudent.id === primaryStudentId)
+        (!entry.studentId && activeStudent.id === students[0]?.id)
     );
-  }, [isTrainerMode, loads, activeStudent.id, primaryStudentId]);
+  }, [isTrainerMode, hasTrainerPlan, loads, activeStudent.id, students, clientIds]);
 
   const activeStudentRuns = useMemo(() => {
-    if (!isTrainerMode) return runs;
+    if (!isTrainerMode) {
+      return runs.filter(
+        (entry) =>
+          entry.studentId === SELF_ATHLETE_ID ||
+          (!entry.studentId && !hasTrainerPlan)
+      );
+    }
     return runs.filter(
       (entry) =>
         entry.studentId === activeStudent.id ||
-        (!entry.studentId && activeStudent.id === primaryStudentId)
+        (!entry.studentId && activeStudent.id === students[0]?.id)
     );
-  }, [isTrainerMode, runs, activeStudent.id, primaryStudentId]);
+  }, [isTrainerMode, hasTrainerPlan, runs, activeStudent.id, students]);
 
   const activeStudentPlans = useMemo(() => {
     if (!isTrainerMode) {
-      return workoutPlans.filter((wp) => wp.studentId === primaryStudentId);
+      return workoutPlans.filter((wp) => wp.studentId === SELF_ATHLETE_ID);
     }
     return workoutPlans.filter((wp) => wp.studentId === activeStudent.id);
-  }, [isTrainerMode, workoutPlans, activeStudent.id, primaryStudentId]);
+  }, [isTrainerMode, workoutPlans, activeStudent.id]);
+
+  const trainerClientLoads = useMemo(
+    () => loads.filter((l) => l.studentId !== SELF_ATHLETE_ID),
+    [loads]
+  );
+
+  const trainerClientRuns = useMemo(
+    () => runs.filter((r) => r.studentId !== SELF_ATHLETE_ID),
+    [runs]
+  );
+
+  const trainerClientPlans = useMemo(
+    () => workoutPlans.filter((wp) => wp.studentId !== SELF_ATHLETE_ID),
+    [workoutPlans]
+  );
 
   const handleHydrateProfile = useCallback(
     (cloudProf: UserProfile, cloudWeeklyGoal: number) => {
@@ -504,7 +552,9 @@ export default function App() {
     if (cloud.isCloudAuthenticated) {
       void cloud.upsertCloudWorkoutPlan(created);
     }
-    showToast(`Ficha "${created.title}" criada para ${activeStudent.name}!`);
+    const targetStudent =
+      students.find((s) => s.id === created.studentId) || activeStudent;
+    showToast(`Ficha "${created.title}" criada para ${targetStudent.name}!`);
   };
 
   const handleDeleteWorkoutPlan = (planId: string) => {
@@ -607,9 +657,12 @@ export default function App() {
   };
 
   const handleAddLoad = (entry: Omit<LoadEntry, 'id'>) => {
+    const targetStudentId = entry.studentId || activeStudent.id;
+    const targetStudent =
+      students.find((s) => s.id === targetStudentId) || activeStudent;
     const created: LoadEntry = {
       ...entry,
-      studentId: entry.studentId || activeStudent.id,
+      studentId: targetStudentId,
       id: makeOrderedDocId('ld'),
     };
     setLoads((prev) => [...prev, created]);
@@ -617,7 +670,7 @@ export default function App() {
       void cloud.addCloudLoad(created);
     }
     showToast(
-      `Carga de ${created.weightKg}kg salva para ${activeStudent.name} (${created.exerciseName}).`
+      `Carga de ${created.weightKg}kg salva para ${targetStudent.name} (${created.exerciseName}).`
     );
   };
 
@@ -629,9 +682,12 @@ export default function App() {
   };
 
   const handleAddRun = (entry: Omit<RunEntry, 'id'>) => {
+    const targetStudentId = entry.studentId || activeStudent.id;
+    const targetStudent =
+      students.find((s) => s.id === targetStudentId) || activeStudent;
     const created: RunEntry = {
       ...entry,
-      studentId: entry.studentId || activeStudent.id,
+      studentId: targetStudentId,
       id: makeOrderedDocId('run'),
     };
     setRuns((prev) => [...prev, created]);
@@ -639,7 +695,7 @@ export default function App() {
       void cloud.addCloudRun(created);
     }
     showToast(
-      `Corrida de ${created.distanceKm.toFixed(1)} km (${formatPace(created.distanceKm, created.durationMin)}/km) registrada para ${activeStudent.name}!`
+      `Corrida de ${created.distanceKm.toFixed(1)} km (${formatPace(created.distanceKm, created.durationMin)}/km) registrada para ${targetStudent.name}!`
     );
   };
 
@@ -653,13 +709,15 @@ export default function App() {
   const handleUpdateStudentWeeklyGoal = (km: number) => {
     setWeeklyRunGoalKm(km);
     let updatedStudent: StudentClient | null = null;
-    setStudents((prev) =>
-      prev.map((st) => {
-        if (st.id !== activeStudent.id) return st;
-        updatedStudent = { ...st, weeklyRunGoalKm: km };
-        return updatedStudent;
-      })
-    );
+    if (isTrainerMode) {
+      setStudents((prev) =>
+        prev.map((st) => {
+          if (st.id !== activeStudent.id) return st;
+          updatedStudent = { ...st, weeklyRunGoalKm: km };
+          return updatedStudent;
+        })
+      );
+    }
     if (cloud.isCloudAuthenticated) {
       if (updatedStudent) {
         void cloud.upsertCloudStudent(updatedStudent);
@@ -903,6 +961,7 @@ export default function App() {
   const handleSelectLocalPreviewPlan = (plan: PlanTier) => {
     const nextProfile = { ...profile, plan };
     setProfile(nextProfile);
+    setViewAsStudent(false);
     if (cloud.isCloudAuthenticated) {
       void cloud.updateCloudProfile({ plan }, nextProfile);
     }
@@ -922,9 +981,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F5F8] text-[#111318] dark:bg-[#0B0D12] dark:text-[#F5F7FA]">
+    <div className="min-h-screen flex flex-col bg-[#F4F8FA] text-[#0A0F12] dark:bg-[#0A0F12] dark:text-[#FFFFFF]">
       {/* Desktop 3-Zone Top Bar + Compact Mobile Header */}
-      <header className="sticky top-0 z-40 h-14 lg:h-16 bg-white/85 dark:bg-[#0B0D12]/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 pt-safe">
+      <header className="sticky top-0 z-40 h-14 lg:h-16 bg-white/90 dark:bg-[#132026]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#1E333D] pt-safe">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
@@ -949,8 +1008,8 @@ export default function App() {
                   onClick={() => setActiveTab(item.id)}
                   className={`min-h-[44px] px-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 ${
                     isActive
-                      ? 'text-slate-900 dark:text-white border-[#FF4D2E]'
-                      : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
+                      ? 'text-slate-900 dark:text-white border-[#06B6D4]'
+                      : 'text-[#4A626D] dark:text-[#8FA3AD] border-transparent hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -968,7 +1027,7 @@ export default function App() {
                   setActiveTab('students');
                   setOpenCreateStudentForm(true);
                 }}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FF4D2E] hover:bg-[#e84326] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#00E676] hover:bg-[#00C866] text-[#0A0F12] text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Novo Aluno</span>
@@ -977,7 +1036,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setPlansOpen(true)}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FF4D2E] hover:bg-[#e84326] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#00E676] hover:bg-[#00C866] text-[#0A0F12] text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
               >
                 <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Ver Planos</span>
@@ -988,36 +1047,86 @@ export default function App() {
       </header>
 
       {/* Workspace Utility Strip (below top bar, never inside header) */}
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-        {isTrainerMode ? (
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A626D] dark:text-[#8FA3AD]">
+        {hasTrainerPlan ? (
           <div className="flex flex-wrap items-center gap-2.5">
-            <span>
-              Personal:{' '}
-              <strong className="text-slate-800 dark:text-slate-200">{profile.name}</strong>
-              {profile.cref ? ` · ${profile.cref}` : ''}
-            </span>
-            <span aria-hidden="true">·</span>
-            <label className="inline-flex items-center gap-1.5">
-              <span>Aluno ativo:</span>
-              <select
-                aria-label="Selecionar aluno ativo"
-                value={activeStudent.id}
-                onChange={(e) => setSelectedStudentId(e.target.value)}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] text-slate-900 dark:text-white font-semibold text-xs"
+            {/* Personal <-> Modo Aluno (Personal's own profile) quick switcher */}
+            <div
+              role="tablist"
+              aria-label="Alternar entre Modo Personal e Meu Perfil Pessoal"
+              className="inline-flex items-center p-0.5 rounded-xl bg-slate-200/80 dark:bg-[#132026] border border-slate-200 dark:border-[#1E333D]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isTrainerMode}
+                onClick={() => {
+                  if (!isTrainerMode) {
+                    setViewAsStudent(false);
+                    showToast('Modo Personal ativado.');
+                  }
+                }}
+                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                  isTrainerMode
+                    ? 'bg-white dark:bg-[#0A0F12] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                    : 'text-[#4A626D] dark:text-[#8FA3AD] hover:text-slate-900 dark:hover:text-white border border-transparent'
+                }`}
               >
-                {students.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {st.name} ({st.status})
-                  </option>
-                ))}
-              </select>
-            </label>
+                <Users className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
+                <span>Modo Personal</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewAsStudent}
+                onClick={() => {
+                  if (!viewAsStudent) {
+                    setViewAsStudent(true);
+                    showToast(`Modo Aluno ativado — Perfil pessoal de ${profile.name}.`);
+                  }
+                }}
+                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                  viewAsStudent
+                    ? 'bg-[#06B6D4] text-[#0A0F12] shadow-sm'
+                    : 'text-[#4A626D] dark:text-[#8FA3AD] hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <User className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Meu Treino (Aluno)</span>
+              </button>
+            </div>
+
+            <span className="hidden sm:inline" aria-hidden="true">·</span>
+
+            {isTrainerMode ? (
+              <label className="inline-flex items-center gap-1.5">
+                <span>Aluno ativo:</span>
+                <select
+                  aria-label="Selecionar aluno ativo"
+                  value={activeStudent.id}
+                  onChange={(e) => setSelectedStudentId(e.target.value)}
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] text-slate-900 dark:text-white font-semibold text-xs hover:border-[#06B6D4]"
+                >
+                  {students.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name} ({st.status})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span>
+                Meu perfil pessoal:{' '}
+                <strong className="text-slate-900 dark:text-white">{profile.name}</strong> ·{' '}
+                {profile.goal}
+              </span>
+            )}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <span>
-              Atleta:{' '}
-              <strong className="text-slate-800 dark:text-slate-200">{profile.name}</strong> ·{' '}
+              Meu perfil:{' '}
+              <strong className="text-slate-900 dark:text-white">{profile.name}</strong> ·{' '}
               {profile.goal}
             </span>
           </div>
@@ -1028,7 +1137,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('community')}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1.5 font-medium whitespace-nowrap"
+              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#06B6D4]/40 bg-[#06B6D4]/10 text-[#0891B2] dark:text-[#06B6D4] inline-flex items-center gap-1.5 font-medium whitespace-nowrap"
             >
               <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
@@ -1039,9 +1148,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => void handleGoogleLogin()}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] text-slate-900 dark:text-white inline-flex items-center gap-1.5 font-semibold hover:border-[#FF4D2E] transition-colors whitespace-nowrap"
+              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] text-slate-900 dark:text-white inline-flex items-center gap-1.5 font-semibold hover:border-[#06B6D4] transition-colors whitespace-nowrap"
             >
-              <LogIn className="w-3.5 h-3.5 text-[#FF4D2E]" aria-hidden="true" />
+              <LogIn className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
               <span>Entrar com Google (Nuvem)</span>
             </button>
           )}
@@ -1049,9 +1158,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => setPlansOpen(true)}
-            className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] text-slate-700 dark:text-[#8FA3AD] inline-flex items-center gap-1.5 hover:border-[#06B6D4] hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
           >
-            <CreditCard className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+            <CreditCard className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
             <span>Planos</span>
           </button>
 
@@ -1060,17 +1169,17 @@ export default function App() {
           <button
             type="button"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] text-slate-700 dark:text-[#8FA3AD] inline-flex items-center gap-1.5 hover:border-[#06B6D4] hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
             aria-label="Alternar tema claro ou escuro"
           >
             {theme === 'dark' ? (
               <>
-                <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+                <Sun className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
                 <span>Modo Claro</span>
               </>
             ) : (
               <>
-                <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                <Moon className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
                 <span>Modo Escuro</span>
               </>
             )}
@@ -1086,9 +1195,10 @@ export default function App() {
             isTrainerMode={isTrainerMode}
             students={students}
             activeStudent={activeStudent}
-            workoutPlans={workoutPlans}
-            loads={isTrainerMode ? loads : activeStudentLoads}
-            runs={isTrainerMode ? runs : activeStudentRuns}
+            exercises={exercises}
+            workoutPlans={isTrainerMode ? trainerClientPlans : activeStudentPlans}
+            loads={isTrainerMode ? trainerClientLoads : activeStudentLoads}
+            runs={isTrainerMode ? trainerClientRuns : activeStudentRuns}
             challenges={challenges}
             onNavigate={setActiveTab}
             onSelectStudent={(id) => {
@@ -1096,7 +1206,18 @@ export default function App() {
               const found = students.find((s) => s.id === id);
               if (found) showToast(`Aluno ativo: ${found.name}`);
             }}
+            onCheckInStudent={handleCheckInStudent}
+            onOpenStudentPlans={(studentId) => {
+              setSelectedStudentId(studentId);
+              setOpenPlansTrigger((c) => c + 1);
+              setActiveTab('students');
+            }}
             onOpenLoads={() => {
+              setTrainingSubTab('loads');
+              setActiveTab('training');
+            }}
+            onOpenExerciseLoad={(exerciseId) => {
+              setPreselectedExerciseId(exerciseId);
               setTrainingSubTab('loads');
               setActiveTab('training');
             }}
@@ -1107,6 +1228,21 @@ export default function App() {
             onOpenNewStudent={() => {
               setActiveTab('students');
               setOpenCreateStudentForm(true);
+            }}
+            onQuickAddLoad={(entry, markCheckIn) => {
+              handleAddLoad(entry);
+              if (markCheckIn && entry.studentId) {
+                handleCheckInStudent(entry.studentId);
+              }
+            }}
+            onQuickAddRun={(entry, markCheckIn) => {
+              handleAddRun(entry);
+              if (markCheckIn && entry.studentId) {
+                handleCheckInStudent(entry.studentId);
+              }
+            }}
+            onQuickSaveWorkoutPlan={(plan) => {
+              handleSaveWorkoutPlan(plan);
             }}
             onCheckInChallenge={handleCheckInChallenge}
             onToggleJoinChallenge={handleToggleJoinChallenge}
@@ -1121,19 +1257,22 @@ export default function App() {
                   : 'Inscrição no Beta de Relógios cancelada.'
               );
             }}
+            onNotify={showToast}
           />
         )}
 
         {activeTab === 'students' && (
           <StudentsAndPlansView
             isTrainerMode={isTrainerMode}
+            trainerProfile={{ name: profile.name, cref: profile.cref }}
             students={students}
             activeStudent={activeStudent}
-            workoutPlans={workoutPlans}
+            workoutPlans={isTrainerMode ? trainerClientPlans : activeStudentPlans}
             exercises={exercises}
-            loads={isTrainerMode ? loads : activeStudentLoads}
-            runs={isTrainerMode ? runs : activeStudentRuns}
+            loads={isTrainerMode ? trainerClientLoads : activeStudentLoads}
+            runs={isTrainerMode ? trainerClientRuns : activeStudentRuns}
             openCreateStudentForm={openCreateStudentForm}
+            openPlansTrigger={openPlansTrigger}
             onClearOpenCreateStudentForm={() => setOpenCreateStudentForm(false)}
             onSelectStudent={(id) => {
               setSelectedStudentId(id);
@@ -1158,22 +1297,23 @@ export default function App() {
               setPrefilledCoachQuestion(prompt);
               setActiveTab('coach');
             }}
+            onNotify={showToast}
           />
         )}
 
         {activeTab === 'training' && (
           <div className="space-y-6">
-            <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-[#141720] border border-slate-200 dark:border-slate-800 overflow-x-auto max-w-full">
+            <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-[#132026] border border-slate-200 dark:border-[#1E333D] overflow-x-auto max-w-full">
               <button
                 type="button"
                 onClick={() => setTrainingSubTab('library')}
                 className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
                   trainingSubTab === 'library'
-                    ? 'bg-white dark:bg-[#232836] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white dark:bg-[#0A0F12] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                    : 'text-[#4A626D] dark:text-[#8FA3AD] border border-transparent hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Dumbbell className="w-3.5 h-3.5 text-[#FF4D2E]" aria-hidden="true" />
+                <Dumbbell className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
                 <span>Biblioteca & Prescrição</span>
               </button>
               <button
@@ -1181,11 +1321,11 @@ export default function App() {
                 onClick={() => setTrainingSubTab('loads')}
                 className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
                   trainingSubTab === 'loads'
-                    ? 'bg-white dark:bg-[#232836] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white dark:bg-[#0A0F12] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                    : 'text-[#4A626D] dark:text-[#8FA3AD] border border-transparent hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <TrendingUp className="w-3.5 h-3.5 text-[#FF4D2E]" aria-hidden="true" />
+                <TrendingUp className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
                 <span>Cargas ({activeStudent.initials})</span>
               </button>
               <button
@@ -1193,11 +1333,11 @@ export default function App() {
                 onClick={() => setTrainingSubTab('running')}
                 className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
                   trainingSubTab === 'running'
-                    ? 'bg-white dark:bg-[#232836] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white dark:bg-[#0A0F12] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                    : 'text-[#4A626D] dark:text-[#8FA3AD] border border-transparent hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Footprints className="w-3.5 h-3.5 text-[#FF4D2E]" aria-hidden="true" />
+                <Footprints className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
                 <span>Corrida ({activeStudent.initials})</span>
               </button>
             </div>
@@ -1254,6 +1394,7 @@ export default function App() {
 
         {activeTab === 'coach' && (
           <CoachAndNutritionView
+            isTrainerMode={isTrainerMode}
             profile={profile}
             activeStudent={activeStudent}
             workoutPlans={activeStudentPlans}
@@ -1296,7 +1437,7 @@ export default function App() {
       {/* Fixed Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Navegação inferior móvel"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#0B0D12]/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#132026]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#1E333D] pb-safe"
       >
         <div className="grid grid-cols-5 h-16 items-center">
           {navItems.map((item) => {
@@ -1309,8 +1450,8 @@ export default function App() {
                 onClick={() => setActiveTab(item.id)}
                 className={`min-h-[48px] flex flex-col items-center justify-center gap-1 transition-colors ${
                   isActive
-                    ? 'text-[#FF4D2E]'
-                    : 'text-slate-500 dark:text-slate-400'
+                    ? 'text-[#06B6D4]'
+                    : 'text-[#4A626D] dark:text-[#8FA3AD]'
                 }`}
               >
                 <Icon className="w-5 h-5" aria-hidden="true" />
@@ -1330,7 +1471,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 px-4 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl border border-slate-700 dark:border-slate-200"
+          className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 px-4 py-3 rounded-2xl bg-[#132026] text-white text-xs font-semibold shadow-xl border border-[#06B6D4]/50"
         >
           {toastMessage}
         </div>

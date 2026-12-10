@@ -40,18 +40,18 @@ export class ErrorBoundary extends React.Component<
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F4F5F8] dark:bg-[#0B0D12] p-6">
-          <div className="max-w-md w-full p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-4 text-center">
+        <div className="min-h-screen flex items-center justify-center bg-[#F4F8FA] dark:bg-[#0A0F12] p-6">
+          <div className="max-w-md w-full p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-4 text-center">
             <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
               Algo saiu do ritmo
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm text-[#4A626D] dark:text-[#8FA3AD] leading-relaxed">
               {friendlyMessage}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FF4D2E] hover:bg-[#e84326] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00E676] hover:bg-[#00C866] text-[#0A0F12] text-sm font-bold inline-flex items-center justify-center gap-2"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Recarregar Hybrid Pulse</span>

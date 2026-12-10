@@ -7,9 +7,9 @@
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "handle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^@[a-zA-Z0-9._\\-]+$" },
         "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
-        "email": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 120, "pattern": "^(^$|[^@\\s]+@[^@\\s]+\\.[^@\\s]+)$" },
         "cref": { "type": "string", "minLength": 0, "maxLength": 30 },
         "specialty": { "type": "string", "minLength": 0, "maxLength": 60 },
         "goal": {
@@ -18,8 +18,8 @@
         },
         "level": { "type": "string", "enum": ["Iniciante", "Intermediário", "Avançado"] },
         "plan": { "type": "string", "enum": ["athlete", "trainer", "free", "pro", "elite"] },
-        "stripeCustomerId": { "type": "string", "minLength": 0, "maxLength": 80 },
-        "stripeSubscriptionId": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "stripeCustomerId": { "type": "string", "minLength": 0, "maxLength": 80, "pattern": "^(^$|cus_[a-zA-Z0-9]+)$" },
+        "stripeSubscriptionId": { "type": "string", "minLength": 0, "maxLength": 80, "pattern": "^(^$|sub_[a-zA-Z0-9]+)$" },
         "subscriptionStatus": { "type": "string", "minLength": 0, "maxLength": 30 },
         "weeklyRunGoalKm": { "type": "number" },
         "watchWaitlist": { "type": "boolean" },
@@ -169,7 +169,7 @@
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "handle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^@[a-zA-Z0-9._\\-]+$" },
         "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
         "plan": { "type": "string", "enum": ["athlete", "trainer", "free", "pro", "elite"] },
         "focus": { "type": "string", "minLength": 1, "maxLength": 60 },
@@ -198,7 +198,7 @@
       "properties": {
         "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^@[a-zA-Z0-9._\\-]+$" },
         "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
         "authorPlan": { "type": "string", "enum": ["athlete", "trainer", "free", "pro", "elite"] },
         "type": { "type": "string", "enum": ["PR", "Desafio", "Treino", "Corrida"] },
@@ -240,7 +240,7 @@
       "properties": {
         "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^@[a-zA-Z0-9._\\-]+$" },
         "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
         "authorPlan": { "type": "string", "enum": ["athlete", "trainer", "free", "pro", "elite"] },
         "text": { "type": "string", "minLength": 1, "maxLength": 400 },

@@ -235,13 +235,13 @@ export const RunningView: React.FC<RunningViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#FF4D2E]">
+          <p className="text-xs font-medium text-[#06B6D4]">
             Motor Aeróbico · Aluno: {studentName}
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white mt-1">
             Corrida & Condicionamento Híbrido
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[#4A626D] dark:text-[#8FA3AD] mt-1">
             Registre sessões de corrida, calcule zonas de pace e equilibre o volume semanal de {studentName} com a musculação.
           </p>
         </div>
@@ -253,22 +253,22 @@ export const RunningView: React.FC<RunningViewProps> = ({
               `Monte a semana ideal para ${studentName} conciliando corrida (Z2 + tiros, referência 5K em ${best5kMinutes} min) com o treino de força sem comprometer cargas.`
             )
           }
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FF4D2E] hover:bg-[#e84326] text-white text-xs font-semibold inline-flex items-center gap-2 self-start sm:self-auto whitespace-nowrap"
+          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#132026] border border-[#06B6D4]/60 hover:border-[#06B6D4] text-slate-900 dark:text-white text-xs font-semibold inline-flex items-center gap-2 self-start sm:self-auto whitespace-nowrap transition-colors"
         >
-          <Sparkles className="w-4 h-4" aria-hidden="true" />
+          <Sparkles className="w-4 h-4 text-[#06B6D4]" aria-hidden="true" />
           <span>Ajustar Corrida no Copiloto IA</span>
         </button>
       </div>
 
       {/* 4-Column Running KPI Strip */}
       <section aria-label="Resumo de corrida" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#4A626D] dark:text-[#8FA3AD]">
             <span>Meta Semanal</span>
             <button
               type="button"
               onClick={() => setEditingGoal((v) => !v)}
-              className="text-[#FF4D2E] font-semibold hover:underline"
+              className="text-[#06B6D4] font-semibold hover:underline"
             >
               {editingGoal ? 'OK' : 'Editar'}
             </button>
@@ -281,51 +281,51 @@ export const RunningView: React.FC<RunningViewProps> = ({
                 max={150}
                 value={weeklyGoalKm}
                 onChange={(e) => onUpdateWeeklyGoalKm(Math.max(5, Number(e.target.value)))}
-                className="w-20 min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 font-mono-tabular text-sm text-slate-900 dark:text-white"
+                className="w-20 min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] font-mono-tabular text-sm text-slate-900 dark:text-white"
               />
-              <span className="text-xs text-slate-500">km/sem</span>
+              <span className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">km/sem</span>
             </div>
           ) : (
             <p className="font-mono-tabular text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
               {weeklyKm.toFixed(1)}{' '}
-              <span className="text-sm font-normal text-slate-500">
+              <span className="text-sm font-normal text-[#4A626D] dark:text-[#8FA3AD]">
                 / {weeklyGoalKm} km
               </span>
             </p>
           )}
-          <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div className="h-1.5 rounded-full bg-slate-100 dark:bg-[#0A0F12] overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#FF4D2E] transition-all duration-300"
+              className="h-full rounded-full bg-[#06B6D4] transition-all duration-300"
               style={{ width: `${weeklyProgressPct}%` }}
             />
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Melhor Pace</p>
+        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026]">
+          <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">Melhor Pace</p>
           <p className="mt-1 font-mono-tabular text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
             {bestPaceRun
               ? formatPace(bestPaceRun.distanceKm, bestPaceRun.durationMin)
               : '—'}{' '}
-            <span className="text-sm font-normal text-slate-500">/km</span>
+            <span className="text-sm font-normal text-[#4A626D] dark:text-[#8FA3AD]">/km</span>
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+          <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD] truncate mt-0.5">
             {bestPaceRun
               ? `${bestPaceRun.distanceKm}km · ${bestPaceRun.type}`
               : 'Sem registro'}
           </p>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Volume Acumulado</p>
+        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026]">
+          <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">Volume Acumulado</p>
           <p className="mt-1 font-mono-tabular text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
             {totalKm.toFixed(1)}{' '}
-            <span className="text-sm font-normal text-slate-500">km</span>
+            <span className="text-sm font-normal text-[#4A626D] dark:text-[#8FA3AD]">km</span>
           </p>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Corridas Logadas</p>
+        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026]">
+          <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">Corridas Logadas</p>
           <p className="mt-1 font-mono-tabular text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
             {runs.length}
           </p>
@@ -334,20 +334,20 @@ export const RunningView: React.FC<RunningViewProps> = ({
 
       {/* Main Split: Chart + Log Run Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-8 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] flex flex-col justify-between space-y-5">
+        <div className="lg:col-span-8 p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] flex flex-col justify-between space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                 Evolução de Corrida
               </p>
-              <div className="flex items-center gap-2 mt-2 p-1 rounded-xl bg-slate-100 dark:bg-[#0B0D12] w-fit">
+              <div className="flex items-center gap-2 mt-2 p-1 rounded-xl bg-slate-100 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] w-fit">
                 <button
                   type="button"
                   onClick={() => setChartMetric('distance')}
                   className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                     chartMetric === 'distance'
-                      ? 'bg-white dark:bg-[#1C202B] text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-white dark:bg-[#132026] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                      : 'text-[#4A626D] dark:text-[#8FA3AD] border border-transparent'
                   }`}
                 >
                   Distância (km)
@@ -357,8 +357,8 @@ export const RunningView: React.FC<RunningViewProps> = ({
                   onClick={() => setChartMetric('pace')}
                   className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                     chartMetric === 'pace'
-                      ? 'bg-white dark:bg-[#1C202B] text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-white dark:bg-[#132026] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                      : 'text-[#4A626D] dark:text-[#8FA3AD] border border-transparent'
                   }`}
                 >
                   Ritmo (min/km)
@@ -368,7 +368,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
 
             {activePoint && (
               <div className="text-right text-xs space-y-0.5">
-                <p className="text-slate-500 dark:text-slate-400 font-mono-tabular">
+                <p className="text-[#4A626D] dark:text-[#8FA3AD] font-mono-tabular">
                   {activePoint.run.date} · {activePoint.run.type}
                 </p>
                 <p className="font-mono-tabular font-semibold text-slate-900 dark:text-white">
@@ -380,12 +380,12 @@ export const RunningView: React.FC<RunningViewProps> = ({
           </div>
 
           {sortedRuns.length === 0 ? (
-            <div className="h-[210px] rounded-2xl bg-slate-50 dark:bg-[#0B0D12] border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center p-6 space-y-1">
-              <Footprints className="w-6 h-6 text-slate-400" aria-hidden="true" />
+            <div className="h-[210px] rounded-2xl bg-slate-50 dark:bg-[#0A0F12] border border-dashed border-slate-200 dark:border-[#1E333D] flex flex-col items-center justify-center text-center p-6 space-y-1">
+              <Footprints className="w-6 h-6 text-[#06B6D4]" aria-hidden="true" />
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
                 Nenhuma corrida registrada ainda
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                 Use o formulário ao lado para registrar seu primeiro treino.
               </p>
             </div>
@@ -399,8 +399,8 @@ export const RunningView: React.FC<RunningViewProps> = ({
               >
                 <defs>
                   <linearGradient id="runAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#FF4D2E" stopOpacity="0.28" />
-                    <stop offset="100%" stopColor="#FF4D2E" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.30" />
+                    <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -414,7 +414,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
                       y1={y}
                       y2={y}
                       stroke="currentColor"
-                      className="text-slate-200 dark:text-slate-800"
+                      className="text-slate-200 dark:text-[#1E333D]"
                       strokeDasharray="4 4"
                     />
                   );
@@ -425,7 +425,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
                   <path
                     d={linePath}
                     fill="none"
-                    stroke="#FF4D2E"
+                    stroke="#06B6D4"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -448,15 +448,15 @@ export const RunningView: React.FC<RunningViewProps> = ({
                         cx={pt.x}
                         cy={pt.y}
                         r={isActive ? 6 : 4.5}
-                        fill={isActive ? '#FF4D2E' : '#FFFFFF'}
-                        stroke="#FF4D2E"
+                        fill={isActive ? '#06B6D4' : '#0A0F12'}
+                        stroke="#06B6D4"
                         strokeWidth="2.5"
                       />
                       <text
                         x={pt.x}
                         y={chartH - 6}
                         textAnchor="middle"
-                        className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
+                        className="fill-[#4A626D] dark:fill-[#8FA3AD] text-[10px] font-mono"
                       >
                         {pt.run.date.slice(5)}
                       </text>
@@ -468,23 +468,23 @@ export const RunningView: React.FC<RunningViewProps> = ({
           )}
 
           {/* Open Hybrid Fatigue & Pace Insight */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800">
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D]">
             <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div>
-                <p className="text-slate-500 dark:text-slate-400">Carga Aeróbica do Aluno</p>
-                <p className="font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <p className="text-[#4A626D] dark:text-[#8FA3AD]">Carga Aeróbica do Aluno</p>
+                <p className="font-semibold text-[#0891B2] dark:text-[#06B6D4] mt-0.5">
                   Equilibrada ({weeklyKm.toFixed(1)} km na semana)
                 </p>
               </div>
               <div>
-                <p className="text-slate-500 dark:text-slate-400">Janela Ideal p/ Tiros</p>
+                <p className="text-[#4A626D] dark:text-[#8FA3AD]">Janela Ideal p/ Tiros</p>
                 <p className="font-semibold text-slate-900 dark:text-white mt-0.5">
                   48h após Agachamento pesado
                 </p>
               </div>
               <div>
-                <p className="text-slate-500 dark:text-slate-400">Meta Sugerida (5K)</p>
-                <p className="font-mono-tabular font-bold text-[#FF4D2E] mt-0.5">
+                <p className="text-[#4A626D] dark:text-[#8FA3AD]">Meta Sugerida (5K)</p>
+                <p className="font-mono-tabular font-bold text-[#00A854] dark:text-[#00E676] mt-0.5">
                   Sub {(best5kMinutes - 0.6).toFixed(1)} min nas próximas 4 sem
                 </p>
               </div>
@@ -495,7 +495,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
         {/* Log Run Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-4 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] flex flex-col justify-between space-y-4"
+          className="lg:col-span-4 p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] flex flex-col justify-between space-y-4"
         >
           <div className="space-y-3.5">
             <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
@@ -504,13 +504,13 @@ export const RunningView: React.FC<RunningViewProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Tipo
                 </label>
                 <select
                   value={runType}
                   onChange={(e) => setRunType(e.target.value as RunType)}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm text-slate-900 dark:text-white"
                 >
                   <option value="Rodagem">Rodagem</option>
                   <option value="Intervalado">Intervalado</option>
@@ -521,13 +521,13 @@ export const RunningView: React.FC<RunningViewProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Terreno
                 </label>
                 <select
                   value={terrain}
                   onChange={(e) => setTerrain(e.target.value as RunTerrain)}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm text-slate-900 dark:text-white"
                 >
                   <option value="Asfalto">Asfalto</option>
                   <option value="Esteira">Esteira</option>
@@ -537,7 +537,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Distância (km)
                 </label>
                 <input
@@ -548,12 +548,12 @@ export const RunningView: React.FC<RunningViewProps> = ({
                   required
                   value={distanceKm}
                   onChange={(e) => setDistanceKm(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Duração (min)
                 </label>
                 <input
@@ -564,27 +564,27 @@ export const RunningView: React.FC<RunningViewProps> = ({
                   required
                   value={durationMin}
                   onChange={(e) => setDurationMin(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                 />
               </div>
             </div>
 
             {/* Live Pace & Speed Readout */}
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-center">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] grid grid-cols-3 gap-2 text-center">
               <div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Pace</p>
-                <p className="font-mono-tabular text-sm font-bold text-[#FF4D2E]">
+                <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Pace</p>
+                <p className="font-mono-tabular text-sm font-bold text-[#00A854] dark:text-[#00E676]">
                   {livePace} /km
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Velocidade</p>
+                <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Velocidade</p>
                 <p className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white">
                   {liveSpeedKmh} km/h
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Gasto Est.</p>
+                <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Gasto Est.</p>
                 <p className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white">
                   {liveCalories} kcal
                 </p>
@@ -593,7 +593,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Esforço (RPE)
                 </label>
                 <input
@@ -603,11 +603,11 @@ export const RunningView: React.FC<RunningViewProps> = ({
                   step="0.5"
                   value={rpe}
                   onChange={(e) => setRpe(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Data
                 </label>
                 <input
@@ -615,13 +615,13 @@ export const RunningView: React.FC<RunningViewProps> = ({
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                 Observações (opcional)
               </label>
               <input
@@ -630,14 +630,14 @@ export const RunningView: React.FC<RunningViewProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ex: Vento contra, sensação leve nas pernas"
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm text-slate-900 dark:text-white placeholder:text-[#8FA3AD]/70"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FF4D2E] hover:bg-[#e84326] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00E676] hover:bg-[#00C866] text-[#0A0F12] text-sm font-bold inline-flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Salvar Corrida</span>
@@ -647,21 +647,21 @@ export const RunningView: React.FC<RunningViewProps> = ({
 
       {/* Pace Zones Calculator + Ready Hybrid Workouts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-4">
+        <div className="lg:col-span-5 p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-[#FF4D2E] font-medium">Calculadora de Ritmo</p>
+              <p className="text-xs text-[#06B6D4] font-medium">Calculadora de Ritmo</p>
               <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
                 Suas Zonas de Pace
               </h2>
             </div>
-            <Timer className="w-5 h-5 text-[#FF4D2E]" aria-hidden="true" />
+            <Timer className="w-5 h-5 text-[#00E676]" aria-hidden="true" />
           </div>
 
-          <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D]">
             <label
               htmlFor="best-5k-input"
-              className="text-xs font-medium text-slate-700 dark:text-slate-300"
+              className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]"
             >
               Seu melhor 5K (min)
             </label>
@@ -675,40 +675,40 @@ export const RunningView: React.FC<RunningViewProps> = ({
               onChange={(e) =>
                 setBest5kMinutes(Math.max(14, Math.min(60, Number(e.target.value))))
               }
-              className="w-24 min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#141720] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular font-bold text-right text-slate-900 dark:text-white"
+              className="w-24 min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#132026] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular font-bold text-right text-[#00A854] dark:text-[#00E676]"
             />
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-slate-100 dark:divide-[#1E333D]">
             {paceZones.map((z) => (
               <div key={z.zone} className="py-2.5 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">{z.zone}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">{z.purpose}</p>
+                  <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">{z.purpose}</p>
                 </div>
-                <span className="font-mono-tabular text-xs font-semibold text-[#FF4D2E] whitespace-nowrap">
+                <span className="font-mono-tabular text-xs font-semibold text-[#06B6D4] whitespace-nowrap">
                   {z.paceRange}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-center">
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D12]">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Projeção 5K</p>
-              <p className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+          <div className="pt-3 border-t border-slate-200 dark:border-[#1E333D] grid grid-cols-3 gap-2 text-center">
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0A0F12]">
+              <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Projeção 5K</p>
+              <p className="font-mono-tabular text-sm font-bold text-[#00A854] dark:text-[#00E676] mt-0.5">
                 {racePredictions.k5}
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D12]">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Projeção 10K</p>
-              <p className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0A0F12]">
+              <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Projeção 10K</p>
+              <p className="font-mono-tabular text-sm font-bold text-[#00A854] dark:text-[#00E676] mt-0.5">
                 {racePredictions.k10}
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D12]">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Meia 21K</p>
-              <p className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0A0F12]">
+              <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Meia 21K</p>
+              <p className="font-mono-tabular text-sm font-bold text-[#00A854] dark:text-[#00E676] mt-0.5">
                 {racePredictions.k21}
               </p>
             </div>
@@ -717,32 +717,32 @@ export const RunningView: React.FC<RunningViewProps> = ({
 
         {/* Hybrid Running Workout Templates + Run Log */}
         <div className="lg:col-span-7 space-y-5">
-          <div className="p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-4">
+          <div className="p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
                 Sessões de Corrida Híbrida
               </h2>
-              <Activity className="w-5 h-5 text-[#FF4D2E]" aria-hidden="true" />
+              <Activity className="w-5 h-5 text-[#06B6D4]" aria-hidden="true" />
             </div>
 
             <div className="space-y-3">
               {RUNNING_TEMPLATES.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 space-y-2"
+                  className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#FF4D2E]">
+                    <span className="font-semibold text-[#06B6D4]">
                       {tpl.type} · {tpl.targetDistance}
                     </span>
-                    <span className="text-slate-500 dark:text-slate-400">{tpl.intensity}</span>
+                    <span className="text-[#4A626D] dark:text-[#8FA3AD]">{tpl.intensity}</span>
                   </div>
                   <p className="text-sm font-bold text-slate-900 dark:text-white">{tpl.title}</p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD] leading-relaxed">
                     {tpl.structure}
                   </p>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#1E333D]">
+                    <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">
                       Dica híbrida: {tpl.hybridTip}
                     </p>
                     <button
@@ -752,7 +752,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
                           `Adapte o treino "${tpl.title}" para o meu nível e ritmo atual de 5K em ${best5kMinutes} minutos.`
                         )
                       }
-                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#141720] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white hover:border-[#FF4D2E] whitespace-nowrap shrink-0"
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#132026] border border-slate-200 dark:border-[#1E333D] text-xs font-semibold text-slate-900 dark:text-white hover:border-[#06B6D4] whitespace-nowrap shrink-0 transition-colors"
                     >
                       Personalizar com IA
                     </button>
@@ -763,16 +763,16 @@ export const RunningView: React.FC<RunningViewProps> = ({
           </div>
 
           {/* Logged Runs List */}
-          <div className="p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-4">
+          <div className="p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-4">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
               Histórico de Corridas
             </h2>
             {sortedRuns.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-[#4A626D] dark:text-[#8FA3AD]">
                 Nenhuma corrida registrada ainda.
               </p>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-slate-100 dark:divide-[#1E333D]">
                 {[...sortedRuns].reverse().map((run) => {
                   const pace = formatPace(run.distanceKm, run.durationMin);
                   return (
@@ -785,20 +785,20 @@ export const RunningView: React.FC<RunningViewProps> = ({
                           <span className="font-mono-tabular font-bold text-slate-900 dark:text-white">
                             {run.distanceKm.toFixed(1)} km
                           </span>
-                          <span className="text-slate-400">·</span>
-                          <span className="font-mono-tabular font-semibold text-[#FF4D2E]">
+                          <span className="text-[#8FA3AD]">·</span>
+                          <span className="font-mono-tabular font-semibold text-[#06B6D4]">
                             {pace} /km
                           </span>
-                          <span className="text-slate-400">·</span>
-                          <span className="font-mono-tabular text-xs text-slate-600 dark:text-slate-300">
+                          <span className="text-[#8FA3AD]">·</span>
+                          <span className="font-mono-tabular text-xs text-slate-700 dark:text-white">
                             {run.durationMin} min
                           </span>
-                          <span className="text-slate-400">·</span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-[#8FA3AD]">·</span>
+                          <span className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                             {run.type} ({run.terrain})
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD] truncate">
                           <span className="font-mono-tabular">{run.date}</span> · RPE {run.rpe}
                           {run.notes ? ` · ${run.notes}` : ''}
                         </p>
@@ -808,7 +808,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onShareRun(run)}
-                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-[#FF4D2E] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4A626D] dark:text-[#8FA3AD] hover:text-[#06B6D4] hover:bg-slate-100 dark:hover:bg-[#0A0F12] transition-colors"
                           title="Compartilhar corrida na Comunidade"
                           aria-label="Compartilhar corrida na comunidade"
                         >
@@ -817,7 +817,7 @@ export const RunningView: React.FC<RunningViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onDeleteRun(run.id)}
-                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#8FA3AD] hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-[#0A0F12] transition-colors"
                           aria-label="Excluir corrida"
                         >
                           <Trash2 className="w-4 h-4" />

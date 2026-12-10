@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
 
+function safeStorageParse<T>(raw: string): T {
+  return JSON.parse(raw, (key, value) => {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      return undefined;
+    }
+    return value;
+  }) as T;
+}
+
 export function usePersistentState<T>(key: string, defaultValue: T) {
   const [state, setState] = useState<T>(() => {
     try {
       const saved = window.localStorage.getItem(key);
       if (saved !== null) {
-        return JSON.parse(saved) as T;
+        return safeStorageParse<T>(saved);
       }
     } catch {
       // Fallback to default on parse/storage error
@@ -25,7 +34,7 @@ export function usePersistentState<T>(key: string, defaultValue: T) {
     const onStorage = (event: StorageEvent) => {
       if (event.key === key && event.newValue !== null) {
         try {
-          setState(JSON.parse(event.newValue) as T);
+          setState(safeStorageParse<T>(event.newValue));
         } catch {
           // Ignore malformed external storage events
         }

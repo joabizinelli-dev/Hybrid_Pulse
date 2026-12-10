@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, Plus, Share2, Trash2, TrendingUp } from 'lucide-react';
+import { Award, Plus, Share2, Trash2, TrendingUp, Zap } from 'lucide-react';
 import { Exercise, LoadEntry } from '../types';
+import {
+  calculateE1RM,
+  getLoadProgressionSuggestions,
+} from '../utils/trainerInsights';
 
 interface LoadHistoryViewProps {
   exercises: Exercise[];
@@ -13,8 +17,7 @@ interface LoadHistoryViewProps {
 }
 
 function estimateOneRepMax(weightKg: number, reps: number): number {
-  if (reps <= 1) return weightKg;
-  return Math.round(weightKg * (1 + reps / 30));
+  return calculateE1RM(weightKg, reps);
 }
 
 export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
@@ -74,6 +77,26 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
     : 0;
   const deltaKg =
     firstEntry && latestEntry ? latestEntry.weightKg - firstEntry.weightKg : 0;
+
+  const activeSuggestion = useMemo(() => {
+    const all = getLoadProgressionSuggestions(loads);
+    return all.find((s) => s.exerciseId === selectedExerciseId) || null;
+  }, [loads, selectedExerciseId]);
+
+  const handleApplySuggestion = () => {
+    if (!activeSuggestion) return;
+    setWeightKg(activeSuggestion.suggestedWeightKg);
+    setReps(activeSuggestion.latestReps);
+    setSets(activeSuggestion.latestSets);
+    setRpe(activeSuggestion.action === 'deload' ? 7 : 8);
+    setNotes(
+      activeSuggestion.action === 'increase'
+        ? `Microcarga aplicada (${activeSuggestion.deltaLabel})`
+        : activeSuggestion.action === 'deload'
+          ? 'Deload técnico pós-RPE alto'
+          : 'Consolidação técnica de repetições'
+    );
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,13 +166,13 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#FF4D2E]">
+          <p className="text-xs font-medium text-[#06B6D4]">
             Evolução Quantitativa · Aluno: {studentName}
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white mt-1">
             Histórico de Cargas & 1RM
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[#4A626D] dark:text-[#8FA3AD] mt-1">
             Acompanhe a progressão de peso, volume total e projeção de 1RM de {studentName}.
           </p>
         </div>
@@ -165,7 +188,7 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
               setSelectedExerciseId(e.target.value);
               setHoveredIdx(null);
             }}
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#141720] border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-900 dark:text-white"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#132026] border border-slate-200 dark:border-[#1E333D] hover:border-[#06B6D4] text-sm font-semibold text-slate-900 dark:text-white transition-colors"
           >
             {exercises.map((ex) => (
               <option key={ex.id} value={ex.id}>
@@ -179,10 +202,10 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
       {/* Main Split: Chart + Log Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Progression Chart Card */}
-        <div className="lg:col-span-8 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] flex flex-col justify-between space-y-5">
+        <div className="lg:col-span-8 p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] flex flex-col justify-between space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                 Curva de Carga · {selectedExercise?.name}
               </p>
               <div className="flex items-baseline gap-3 mt-1">
@@ -193,7 +216,7 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                   <span
                     className={`font-mono-tabular text-xs font-semibold ${
                       deltaKg > 0
-                        ? 'text-emerald-600 dark:text-emerald-400'
+                        ? 'text-[#0891B2] dark:text-[#06B6D4]'
                         : 'text-amber-600 dark:text-amber-400'
                     }`}
                   >
@@ -205,7 +228,7 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
 
             {activePoint && (
               <div className="text-right text-xs space-y-0.5">
-                <p className="text-slate-500 dark:text-slate-400 font-mono-tabular">
+                <p className="text-[#4A626D] dark:text-[#8FA3AD] font-mono-tabular">
                   {activePoint.entry.date}
                 </p>
                 <p className="font-mono-tabular font-semibold text-slate-900 dark:text-white">
@@ -217,12 +240,12 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
           </div>
 
           {exerciseHistory.length === 0 ? (
-            <div className="h-[220px] rounded-2xl bg-slate-50 dark:bg-[#0B0D12] border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center p-6 space-y-1">
-              <TrendingUp className="w-6 h-6 text-slate-400" aria-hidden="true" />
+            <div className="h-[220px] rounded-2xl bg-slate-50 dark:bg-[#0A0F12] border border-dashed border-slate-200 dark:border-[#1E333D] flex flex-col items-center justify-center text-center p-6 space-y-1">
+              <TrendingUp className="w-6 h-6 text-[#06B6D4]" aria-hidden="true" />
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
                 Ainda não há cargas registradas para {studentName} neste exercício
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                 Use o formulário ao lado para registrar a primeira série do aluno.
               </p>
             </div>
@@ -236,8 +259,8 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
               >
                 <defs>
                   <linearGradient id="pulseAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#FF4D2E" stopOpacity="0.28" />
-                    <stop offset="100%" stopColor="#FF4D2E" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.30" />
+                    <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -251,7 +274,7 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                       y1={y}
                       y2={y}
                       stroke="currentColor"
-                      className="text-slate-200 dark:text-slate-800"
+                      className="text-slate-200 dark:text-[#1E333D]"
                       strokeDasharray="4 4"
                     />
                   );
@@ -262,7 +285,7 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                   <path
                     d={linePath}
                     fill="none"
-                    stroke="#FF4D2E"
+                    stroke="#06B6D4"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -285,15 +308,15 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                         cx={pt.x}
                         cy={pt.y}
                         r={isActive ? 6 : 4.5}
-                        fill={isActive ? '#FF4D2E' : '#FFFFFF'}
-                        stroke="#FF4D2E"
+                        fill={isActive ? '#06B6D4' : '#0A0F12'}
+                        stroke="#06B6D4"
                         strokeWidth="2.5"
                       />
                       <text
                         x={pt.x}
                         y={chartH - 6}
                         textAnchor="middle"
-                        className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
+                        className="fill-[#4A626D] dark:fill-[#8FA3AD] text-[10px] font-mono"
                       >
                         {pt.entry.date.slice(5)}
                       </text>
@@ -304,35 +327,61 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
             </div>
           )}
 
-          {/* Open 1RM Projection for Personal Trainers */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800">
+          {/* Open 1RM Projection & Automatic Load Progression */}
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] space-y-3">
             <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div>
-                <p className="text-slate-500 dark:text-slate-400">1RM Estimado Atual</p>
+                <p className="text-[#4A626D] dark:text-[#8FA3AD]">1RM Estimado Atual</p>
                 <p className="font-mono-tabular text-lg font-bold text-slate-900 dark:text-white mt-0.5">
                   {current1RM > 0 ? `${current1RM} kg` : '—'}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500 dark:text-slate-400">Meta Projetada (12 sem)</p>
-                <p className="font-mono-tabular text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <p className="text-[#4A626D] dark:text-[#8FA3AD]">Meta Projetada (12 sem)</p>
+                <p className="font-mono-tabular text-lg font-bold text-[#0891B2] dark:text-[#06B6D4] mt-0.5">
                   {current1RM > 0 ? `${Math.round(current1RM * 1.1)} kg (+10%)` : '—'}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500 dark:text-slate-400">Sugestão de Microcarga</p>
-                <p className="font-semibold text-slate-900 dark:text-white mt-0.5">
-                  +2 kg a cada 10–14 dias (RPE 8)
+                <p className="text-[#4A626D] dark:text-[#8FA3AD]">Próxima Sessão Sugerida</p>
+                <p
+                  className={`font-mono-tabular text-lg font-bold mt-0.5 ${
+                    activeSuggestion?.action === 'increase'
+                      ? 'text-[#0891B2] dark:text-[#06B6D4]'
+                      : activeSuggestion?.action === 'deload'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-slate-900 dark:text-white'
+                  }`}
+                >
+                  {activeSuggestion
+                    ? `${activeSuggestion.suggestedWeightKg} kg (${activeSuggestion.deltaLabel})`
+                    : '—'}
                 </p>
               </div>
             </div>
+
+            {activeSuggestion && (
+              <div className="pt-3 border-t border-slate-200 dark:border-[#1E333D] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <p className="text-[#4A626D] dark:text-[#8FA3AD] leading-relaxed">
+                  {activeSuggestion.reason}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleApplySuggestion}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-900 dark:bg-[#132026] border border-[#06B6D4]/60 hover:border-[#06B6D4] text-white font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
+                >
+                  <Zap className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
+                  <span>Aplicar {activeSuggestion.suggestedWeightKg} kg no registro</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Quick Register Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-4 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] flex flex-col justify-between space-y-4"
+          className="lg:col-span-4 p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] flex flex-col justify-between space-y-4"
         >
           <div className="space-y-4">
             <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
@@ -341,7 +390,7 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Carga (kg)
                 </label>
                 <input
@@ -352,12 +401,12 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                   required
                   value={weightKg}
                   onChange={(e) => setWeightKg(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Repetições
                 </label>
                 <input
@@ -367,12 +416,12 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                   required
                   value={reps}
                   onChange={(e) => setReps(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Séries
                 </label>
                 <input
@@ -382,12 +431,12 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                   required
                   value={sets}
                   onChange={(e) => setSets(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                   Esforço (RPE 6–10)
                 </label>
                 <input
@@ -398,13 +447,13 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                   required
                   value={rpe}
                   onChange={(e) => setRpe(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                 Data do treino
               </label>
               <input
@@ -412,12 +461,12 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-medium text-[#4A626D] dark:text-[#8FA3AD]">
                 Observação técnica (opcional)
               </label>
               <input
@@ -426,14 +475,14 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ex: Descanso de 2 min, subida explosiva"
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm text-slate-900 dark:text-white placeholder:text-[#8FA3AD]/70"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FF4D2E] hover:bg-[#e84326] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00E676] hover:bg-[#00C866] text-[#0A0F12] text-sm font-bold inline-flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Salvar no Histórico</span>
@@ -443,14 +492,14 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
 
       {/* PRs & Chronological History */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-4 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-4">
+        <div className="lg:col-span-4 p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
               Seus Recordes (PRs)
             </h2>
-            <Award className="w-5 h-5 text-[#FF4D2E]" aria-hidden="true" />
+            <Award className="w-5 h-5 text-[#06B6D4]" aria-hidden="true" />
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-slate-100 dark:divide-[#1E333D]">
             {personalRecords.map((pr) => (
               <div
                 key={pr.id}
@@ -460,18 +509,18 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                   <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                     {pr.exerciseName}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-tabular">
+                  <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD] font-mono-tabular">
                     {pr.sets}×{pr.reps} · {pr.date}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono-tabular text-sm font-bold text-[#FF4D2E]">
+                  <span className="font-mono-tabular text-sm font-bold text-[#06B6D4]">
                     {pr.weightKg} kg
                   </span>
                   <button
                     type="button"
                     onClick={() => onSharePR(pr)}
-                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#4A626D] dark:text-[#8FA3AD] hover:text-[#06B6D4] hover:bg-slate-100 dark:hover:bg-[#0A0F12]"
                     title="Compartilhar PR na Comunidade"
                     aria-label={`Compartilhar recorde de ${pr.exerciseName}`}
                   >
@@ -483,16 +532,16 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-8 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-4">
+        <div className="lg:col-span-8 p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-4">
           <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
             Sessões de {selectedExercise?.name}
           </h2>
           {exerciseHistory.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-[#4A626D] dark:text-[#8FA3AD]">
               Nenhuma sessão registrada para este movimento ainda.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-slate-100 dark:divide-[#1E333D]">
               {[...exerciseHistory].reverse().map((item) => (
                 <div
                   key={item.id}
@@ -503,16 +552,16 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                       <span className="font-mono-tabular font-bold text-slate-900 dark:text-white">
                         {item.weightKg} kg
                       </span>
-                      <span className="text-slate-400">·</span>
-                      <span className="font-mono-tabular text-slate-700 dark:text-slate-300">
+                      <span className="text-[#8FA3AD]">·</span>
+                      <span className="font-mono-tabular text-slate-700 dark:text-white/90">
                         {item.sets} séries × {item.reps} reps
                       </span>
-                      <span className="text-slate-400">·</span>
-                      <span className="font-mono-tabular text-xs text-slate-500 dark:text-slate-400">
+                      <span className="text-[#8FA3AD]">·</span>
+                      <span className="font-mono-tabular text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                         RPE {item.rpe}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD] truncate">
                       <span className="font-mono-tabular">{item.date}</span>
                       {item.notes ? ` · ${item.notes}` : ''}
                     </p>
@@ -522,7 +571,7 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSharePR(item)}
-                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-[#FF4D2E] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4A626D] dark:text-[#8FA3AD] hover:text-[#06B6D4] hover:bg-slate-100 dark:hover:bg-[#0A0F12] transition-colors"
                       aria-label="Compartilhar na comunidade"
                     >
                       <Share2 className="w-4 h-4" />
@@ -530,7 +579,7 @@ export const LoadHistoryView: React.FC<LoadHistoryViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteLoad(item.id)}
-                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#8FA3AD] hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-[#0A0F12] transition-colors"
                       aria-label="Excluir registro"
                     >
                       <Trash2 className="w-4 h-4" />

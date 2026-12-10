@@ -24,6 +24,7 @@ import { formatPace } from './RunningView';
 
 interface CoachAndNutritionViewProps {
   profile: UserProfile;
+  isTrainerMode?: boolean;
   activeStudent: StudentClient;
   workoutPlans: WorkoutPlan[];
   loads: LoadEntry[];
@@ -36,6 +37,7 @@ interface CoachAndNutritionViewProps {
 
 export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
   profile,
+  isTrainerMode = true,
   activeStudent,
   workoutPlans,
   loads,
@@ -85,13 +87,21 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
   }, [activeStudent.id, activeStudent.weightKg, activeStudent.heightCm, activeStudent.age, activeStudent.goal]);
 
   const quickPrompts = useMemo(
-    () => [
-      `Adapte os exercícios de ${activeStudent.name} considerando suas restrições`,
-      `Monte uma progressão de 4 semanas para ${activeStudent.name} (${activeStudent.goal})`,
-      `Como conciliar força + ${activeStudent.weeklyRunGoalKm} km/sem para ${activeStudent.name}?`,
-      `Sugira uma mensagem motivacional e técnica para enviar ao aluno hoje`,
-    ],
-    [activeStudent.name, activeStudent.goal, activeStudent.weeklyRunGoalKm]
+    () =>
+      isTrainerMode
+        ? [
+            `Adapte os exercícios de ${activeStudent.name} considerando suas restrições`,
+            `Monte uma progressão de 4 semanas para ${activeStudent.name} (${activeStudent.goal})`,
+            `Como conciliar força + ${activeStudent.weeklyRunGoalKm} km/sem para ${activeStudent.name}?`,
+            `Sugira uma mensagem motivacional e técnica para enviar ao aluno hoje`,
+          ]
+        : [
+            `Como posso evoluir minhas cargas em ${activeStudent.goal} sem me lesionar?`,
+            `Monte uma semana combinando musculação e ${activeStudent.weeklyRunGoalKm} km de corrida`,
+            `Qual deve ser meu aquecimento antes do treino de força de hoje?`,
+            `Quanto tempo devo descansar entre séries pesadas e como ajustar meu RPE?`,
+          ],
+    [isTrainerMode, activeStudent.name, activeStudent.goal, activeStudent.weeklyRunGoalKm]
   );
 
   const nutritionTargets = useMemo(() => {
@@ -157,6 +167,7 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
             content: m.content,
           })),
           userContext: {
+            isTrainerMode,
             trainerName: profile.name,
             trainerSpecialty: profile.specialty || profile.goal,
             name: activeStudent.name,
@@ -258,37 +269,45 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
       {/* Header + Segmented Control */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#FF4D2E]">
-            Copiloto Técnico · Aluno em foco: {activeStudent.name}
+          <p className="text-xs font-medium text-[#06B6D4]">
+            {isTrainerMode
+              ? `Copiloto Técnico · Aluno em foco: ${activeStudent.name}`
+              : `Personal de IA · Perfil: ${activeStudent.name}`}
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white mt-1">
-            {subTab === 'coach' ? 'Copiloto IA do Personal' : 'Nutrição Educativa do Aluno'}
+            {subTab === 'coach'
+              ? isTrainerMode
+                ? 'Copiloto IA do Personal'
+                : 'Personal de IA'
+              : isTrainerMode
+                ? 'Nutrição Educativa do Aluno'
+                : 'Guia Nutricional Educativo'}
           </h1>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-[#141720] border border-slate-200 dark:border-slate-800 self-start">
+        <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-[#132026] border border-slate-200 dark:border-[#1E333D] self-start">
           <button
             type="button"
             onClick={() => setSubTab('coach')}
             className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap ${
               subTab === 'coach'
-                ? 'bg-white dark:bg-[#232836] text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'bg-white dark:bg-[#0A0F12] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                : 'text-[#4A626D] dark:text-[#8FA3AD] border border-transparent'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#FF4D2E]" aria-hidden="true" />
-            <span>Copiloto IA</span>
+            <Sparkles className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
+            <span>{isTrainerMode ? 'Copiloto IA' : 'Personal IA'}</span>
           </button>
           <button
             type="button"
             onClick={() => setSubTab('nutrition')}
             className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap ${
               subTab === 'nutrition'
-                ? 'bg-white dark:bg-[#232836] text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'bg-white dark:bg-[#0A0F12] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                : 'text-[#4A626D] dark:text-[#8FA3AD] border border-transparent'
             }`}
           >
-            <Apple className="w-3.5 h-3.5 text-[#FF4D2E]" aria-hidden="true" />
+            <Apple className="w-3.5 h-3.5 text-[#06B6D4]" aria-hidden="true" />
             <span>Nutrição</span>
           </button>
         </div>
@@ -297,13 +316,13 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
       {subTab === 'coach' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Chat Window */}
-          <div className="lg:col-span-8 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] flex flex-col h-[560px]">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+          <div className="lg:col-span-8 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] flex flex-col h-[560px]">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#1E333D] flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Assistente Técnico de Prescrição & Periodização
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                   Contexto carregado: {activeStudent.name} · {activeStudent.goal} · {loads.length} cargas · {runs.length} corridas
                 </p>
               </div>
@@ -318,16 +337,16 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-[#FF4D2E] text-white'
-                        : 'bg-slate-100 dark:bg-[#1C202B] text-slate-900 dark:text-slate-100'
+                        ? 'bg-[#06B6D4]/15 border border-[#06B6D4]/50 text-slate-900 dark:text-white'
+                        : 'bg-slate-100 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-slate-900 dark:text-white'
                     }`}
                   >
                     <p>{msg.content}</p>
                     <div
                       className={`flex items-center justify-between gap-3 text-[10px] mt-2 font-mono-tabular ${
                         msg.role === 'user'
-                          ? 'text-white/80 justify-end'
-                          : 'text-slate-500 dark:text-slate-400'
+                          ? 'text-[#0891B2] dark:text-[#06B6D4] justify-end'
+                          : 'text-[#4A626D] dark:text-[#8FA3AD]'
                       }`}
                     >
                       <span>{msg.timestamp}</span>
@@ -335,11 +354,11 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopyReply(msg)}
-                          className="inline-flex items-center gap-1 hover:text-[#FF4D2E] font-sans font-semibold"
+                          className="inline-flex items-center gap-1 hover:text-[#06B6D4] font-sans font-semibold"
                         >
                           {copiedMsgId === msg.id ? (
                             <>
-                              <Check className="w-3 h-3" />
+                              <Check className="w-3 h-3 text-[#06B6D4]" />
                               <span>Copiado</span>
                             </>
                           ) : (
@@ -357,8 +376,8 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
 
               {isSending && (
                 <div className="flex justify-start">
-                  <div className="rounded-2xl px-4 py-3 bg-slate-100 dark:bg-[#1C202B] text-slate-600 dark:text-slate-300 text-sm inline-flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#FF4D2E]" />
+                  <div className="rounded-2xl px-4 py-3 bg-slate-100 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-[#4A626D] dark:text-[#8FA3AD] text-sm inline-flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#06B6D4]" />
                     <span>Estruturando recomendação técnica...</span>
                   </div>
                 </div>
@@ -378,19 +397,19 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                 e.preventDefault();
                 sendCoachPrompt(input);
               }}
-              className="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2"
+              className="p-4 border-t border-slate-200 dark:border-[#1E333D] flex items-center gap-2"
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={`Pergunte sobre periodização, adaptações ou progressão de ${activeStudent.name.split(' ')[0]}...`}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
+                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm text-slate-900 dark:text-white placeholder:text-[#8FA3AD]/70"
               />
               <button
                 type="submit"
                 disabled={isSending || !input.trim()}
-                className="min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-xl bg-[#FF4D2E] hover:bg-[#e84326] disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                className="min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-xl bg-[#00E676] hover:bg-[#00C866] disabled:opacity-50 text-[#0A0F12] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 aria-label="Enviar consulta ao Copiloto IA"
               >
                 <Send className="w-4 h-4" />
@@ -401,11 +420,11 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
 
           {/* Sidebar: Quick Questions & Active Student Clinical Snapshot */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-3">
+            <div className="p-5 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-3">
               <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
                 Consultas Rápidas
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                 Toque para gerar respostas já com as cargas, corridas e restrições de {activeStudent.name}:
               </p>
               <div className="space-y-2 pt-1">
@@ -414,7 +433,7 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                     key={q}
                     type="button"
                     onClick={() => sendCoachPrompt(q)}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D12] hover:bg-slate-100 dark:hover:bg-[#1C202B] border border-slate-200 dark:border-slate-800 text-left text-xs font-medium text-slate-800 dark:text-slate-200 transition-colors"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0A0F12] hover:border-[#06B6D4] border border-slate-200 dark:border-[#1E333D] text-left text-xs font-medium text-slate-800 dark:text-white transition-colors"
                   >
                     {q}
                   </button>
@@ -422,16 +441,16 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
               </div>
             </div>
 
-            <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-2.5 text-xs">
-              <p className="font-semibold text-[#FF4D2E]">Resumo do Aluno em Contexto</p>
+            <div className="p-5 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-2.5 text-xs">
+              <p className="font-semibold text-[#06B6D4]">Resumo do Aluno em Contexto</p>
               <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {activeStudent.name}
               </p>
-              <p className="text-slate-600 dark:text-slate-400">
+              <p className="text-[#4A626D] dark:text-[#8FA3AD]">
                 {activeStudent.goal} · {activeStudent.level} · {activeStudent.weightKg}kg · 5K ref {activeStudent.best5kMinutes} min
               </p>
               {activeStudent.restrictions && (
-                <p className="pt-2 border-t border-slate-100 dark:border-slate-800 text-amber-600 dark:text-amber-400">
+                <p className="pt-2 border-t border-slate-100 dark:border-[#1E333D] text-amber-600 dark:text-amber-400">
                   Restrições: {activeStudent.restrictions}
                 </p>
               )}
@@ -443,8 +462,8 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* Editorial Banner + Macro Calculator */}
-            <div className="lg:col-span-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] overflow-hidden flex flex-col">
-              <div className="h-44 relative bg-slate-900">
+            <div className="lg:col-span-5 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] overflow-hidden flex flex-col">
+              <div className="h-44 relative bg-[#0A0F12]">
                 {!mealImgError ? (
                   <img
                     src={ASSETS.nutritionMeal}
@@ -454,14 +473,14 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400">
+                  <div className="w-full h-full flex items-center justify-center text-[#06B6D4]">
                     <Utensils className="w-8 h-8" />
                   </div>
                 )}
               </div>
               <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                 <div>
-                  <p className="text-xs font-medium text-[#FF4D2E]">
+                  <p className="text-xs font-medium text-[#06B6D4]">
                     Referência Educativa · {activeStudent.name}
                   </p>
                   <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white mt-1">
@@ -471,7 +490,7 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
 
                 <div className="grid grid-cols-3 gap-2.5">
                   <div className="space-y-1">
-                    <label className="text-xs text-slate-500 dark:text-slate-400">
+                    <label className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                       Peso (kg)
                     </label>
                     <input
@@ -480,11 +499,11 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                       max={200}
                       value={weightKg}
                       onChange={(e) => setWeightKg(Number(e.target.value))}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs text-slate-500 dark:text-slate-400">
+                    <label className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                       Altura (cm)
                     </label>
                     <input
@@ -493,11 +512,11 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                       max={220}
                       value={heightCm}
                       onChange={(e) => setHeightCm(Number(e.target.value))}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs text-slate-500 dark:text-slate-400">
+                    <label className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                       Idade
                     </label>
                     <input
@@ -506,12 +525,12 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                       max={90}
                       value={age}
                       onChange={(e) => setAge(Number(e.target.value))}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm font-mono-tabular text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm font-mono-tabular text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B0D12]">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D]">
                   {[
                     { id: 'cut', label: 'Definição' },
                     { id: 'maintain', label: 'Híbrido' },
@@ -523,8 +542,8 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                       onClick={() => setNutritionGoal(g.id as 'cut' | 'maintain' | 'bulk')}
                       className={`min-h-[40px] px-2 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                         nutritionGoal === g.id
-                          ? 'bg-white dark:bg-[#1C202B] text-slate-900 dark:text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-400'
+                          ? 'bg-white dark:bg-[#132026] text-slate-900 dark:text-white border border-[#06B6D4]/70 shadow-sm'
+                          : 'text-[#4A626D] dark:text-[#8FA3AD] border border-transparent'
                       }`}
                     >
                       {g.label}
@@ -532,27 +551,27 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                   ))}
                 </div>
 
-                <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-center">
+                <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-200 dark:border-[#1E333D] text-center">
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Kcal</p>
+                    <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Kcal</p>
                     <p className="font-mono-tabular text-base font-bold text-slate-900 dark:text-white">
                       {nutritionTargets.calories}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Prot</p>
-                    <p className="font-mono-tabular text-base font-bold text-[#FF4D2E]">
+                    <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Prot</p>
+                    <p className="font-mono-tabular text-base font-bold text-[#06B6D4]">
                       {nutritionTargets.protein}g
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Carb</p>
+                    <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Carb</p>
                     <p className="font-mono-tabular text-base font-bold text-slate-900 dark:text-white">
                       {nutritionTargets.carbs}g
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Gord</p>
+                    <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">Gord</p>
                     <p className="font-mono-tabular text-base font-bold text-slate-900 dark:text-white">
                       {nutritionTargets.fat}g
                     </p>
@@ -563,9 +582,9 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
 
             {/* AI Nutrition Guide Generator + Educational Lessons */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-4">
+              <div className="p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-4">
                 <div>
-                  <p className="text-xs font-medium text-[#FF4D2E]">
+                  <p className="text-xs font-medium text-[#06B6D4]">
                     Orientação Educativa com IA · Não substitui nutricionista
                   </p>
                   <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
@@ -580,13 +599,13 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                     value={foodPreference}
                     onChange={(e) => setFoodPreference(e.target.value)}
                     placeholder="Preferência do aluno (ex: sem lactose, marmita prática)"
-                    className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] text-sm text-slate-900 dark:text-white placeholder:text-[#8FA3AD]/70"
                   />
                   <button
                     type="button"
                     disabled={isGeneratingPlan}
                     onClick={handleGenerateNutritionPlan}
-                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#FF4D2E] hover:bg-[#e84326] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00E676] hover:bg-[#00C866] disabled:opacity-60 text-[#0A0F12] text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     {isGeneratingPlan ? (
                       <>
@@ -608,7 +627,7 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
 
                 {generatedPlan ? (
                   <div className="space-y-3 pt-2">
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD] leading-relaxed">
                       {generatedPlan.summary} ·{' '}
                       <span className="font-semibold text-slate-900 dark:text-white">
                         {generatedPlan.hydrationTip}
@@ -618,25 +637,25 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                       {generatedPlan.meals?.map((meal, idx) => (
                         <div
                           key={idx}
-                          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 space-y-2"
+                          className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] space-y-2"
                         >
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-bold text-slate-900 dark:text-white">
                               {meal.name}
                             </span>
-                            <span className="font-mono-tabular text-[#FF4D2E] font-semibold">
+                            <span className="font-mono-tabular text-[#06B6D4] font-semibold">
                               {meal.approxKcal} kcal
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD]">
                             {meal.timing}
                           </p>
-                          <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1">
+                          <ul className="text-xs text-slate-700 dark:text-white/90 space-y-1">
                             {meal.foods?.map((f, fIdx) => (
                               <li key={fIdx}>• {f}</li>
                             ))}
                           </ul>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-800">
+                          <p className="text-[11px] text-[#4A626D] dark:text-[#8FA3AD] pt-1 border-t border-slate-200 dark:border-[#1E333D]">
                             {meal.whyItWorks}
                           </p>
                         </div>
@@ -644,18 +663,18 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                     Clique em &ldquo;Gerar Guia IA&rdquo; para montar 4 exemplos práticos de refeições educativas alinhadas aos macros calculados ao lado.
                   </p>
                 )}
               </div>
 
               {/* Educational Lessons */}
-              <div className="p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#141720] space-y-3">
+              <div className="p-6 rounded-3xl border border-slate-200 dark:border-[#1E333D] bg-white dark:bg-[#132026] space-y-3">
                 <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
                   Materiais de Educação Alimentar p/ Alunos
                 </h3>
-                <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                <div className="divide-y divide-slate-200 dark:divide-[#1E333D]">
                   {NUTRITION_LESSONS.map((lesson) => {
                     const isOpen = openLessonId === lesson.id;
                     return (
@@ -668,7 +687,7 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                           className="w-full min-h-[44px] flex items-center justify-between gap-3 text-left"
                         >
                           <div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                            <p className="text-xs text-[#4A626D] dark:text-[#8FA3AD]">
                               {lesson.category} · {lesson.readTime}
                             </p>
                             <p className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5">
@@ -676,21 +695,21 @@ export const CoachAndNutritionView: React.FC<CoachAndNutritionViewProps> = ({
                             </p>
                           </div>
                           {isOpen ? (
-                            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                            <ChevronUp className="w-4 h-4 text-[#06B6D4] shrink-0" />
                           ) : (
-                            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                            <ChevronDown className="w-4 h-4 text-[#8FA3AD] shrink-0" />
                           )}
                         </button>
 
                         {isOpen && (
-                          <div className="mt-3 space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          <div className="mt-3 space-y-2.5 text-xs text-[#4A626D] dark:text-[#8FA3AD] leading-relaxed">
                             <p>{lesson.summary}</p>
                             <ul className="space-y-1.5 pl-1">
                               {lesson.keyTakeaways.map((tip, idx) => (
                                 <li key={idx}>• {tip}</li>
                               ))}
                             </ul>
-                            <p className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0D12] border border-slate-200 dark:border-slate-800 font-medium text-slate-800 dark:text-slate-200">
+                            <p className="p-3 rounded-xl bg-slate-50 dark:bg-[#0A0F12] border border-slate-200 dark:border-[#1E333D] font-medium text-slate-900 dark:text-white">
                               Troca prática: {lesson.practicalSwap}
                             </p>
                           </div>

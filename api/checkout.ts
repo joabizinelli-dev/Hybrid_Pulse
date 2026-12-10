@@ -1,5 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
+  applyApiSecurityHeaders,
+  assertSafeApiOrigin,
+  checkRateLimit,
+  mapSecurityErrorResponse,
+  readBoundedJsonBody,
+} from '../lib/security.ts';
+import {
   BillingCycle,
   createSubscriptionCheckoutSession,
   getStripeClient,
@@ -18,26 +25,18 @@ function sendJson(res: ServerResponse, statusCode: number, data: unknown) {
   res.end(JSON.stringify(data));
 }
 
-async function readJsonBody(req: VercelIncomingMessage): Promise<Record<string, unknown>> {
-  if (req.body && typeof req.body === 'object') {
-    return req.body as Record<string, unknown>;
-  }
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-  }
-  const raw = Buffer.concat(chunks).toString('utf8').trim();
-  if (!raw) return {};
-  return JSON.parse(raw) as Record<string, unknown>;
-}
-
 export default async function handler(req: VercelIncomingMessage, res: ServerResponse) {
+  applyApiSecurityHeaders(res);
+
   if (req.method !== 'POST') {
     sendJson(res, 405, { error: 'Método não permitido.' });
     return;
   }
 
   try {
+    assertSafeApiOrigin(req);
+    checkRateLimit(req, 'stripe-checkout', 20, 60_000);
+
     const stripe = getStripeClient();
     if (!stripe) {
       sendJson(res, 503, {
@@ -49,7 +48,7 @@ export default async function handler(req: VercelIncomingMessage, res: ServerRes
     }
 
     const verifiedUser = await verifyFirebaseBearerToken(req.headers.authorization);
-    const body = await readJsonBody(req);
+    const body = await readBoundedJsonBody(req, 32_768);
     const plan = body.plan;
     const billingCycle = body.billingCycle;
 
@@ -78,9 +77,7 @@ export default async function handler(req: VercelIncomingMessage, res: ServerRes
 
     sendJson(res, 200, { configured: true, ...session });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Erro ao iniciar checkout Stripe.';
-    const status = message.startsWith('UNAUTHORIZED:') ? 401 : 500;
-    sendJson(res, status, { error: message });
+    const mapped = mapSecurityErrorResponse(res, error);
+    sendJson(res, mapped.statusCode, { error: mapped.message });
   }
 }

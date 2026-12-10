@@ -20,6 +20,8 @@ export const ASSETS = {
   wearableWatch: '/src/assets/images/wearable_watch_future_1796809988054.jpg',
 };
 
+export const SELF_ATHLETE_ID = 'self-personal';
+
 export const DEFAULT_USER_PROFILE: UserProfile = {
   id: 'trainer-local-1',
   name: 'Rafael Mendes',
@@ -197,6 +199,47 @@ export const INITIAL_WORKOUT_PLANS: WorkoutPlan[] = [
     runPrescription: 'Caminhada rápida + trote leve 3×(4 min trote / 2 min caminhada).',
     notes: 'Checar conforto lombar no check-in de quarta-feira.',
     updatedDate: '2026-12-05',
+  },
+  {
+    id: 'wp-personal-a',
+    studentId: SELF_ATHLETE_ID,
+    title: 'Meu Treino Híbrido A · Força + Base',
+    focus: 'Corpo Todo + Condicionamento',
+    daySchedule: 'Segunda, Quarta e Sexta',
+    items: [
+      {
+        id: 'wpi-self-1',
+        exerciseId: 'ex-agachamento-livre',
+        name: 'Agachamento Livre (Back Squat)',
+        sets: '4',
+        reps: '6–8',
+        restSec: 150,
+        loadTarget: '95 kg (RPE 8)',
+        notes: 'Controle excêntrico e bracing firme.',
+      },
+      {
+        id: 'wpi-self-2',
+        exerciseId: 'ex-supino-reto',
+        name: 'Supino Reto com Barra',
+        sets: '4',
+        reps: '6–8',
+        restSec: 120,
+        loadTarget: '85 kg (RPE 8)',
+        notes: 'Escápulas firmes no banco.',
+      },
+      {
+        id: 'wpi-self-3',
+        exerciseId: 'ex-remada-curvada',
+        name: 'Remada Curvada Pronada',
+        sets: '3',
+        reps: '8–10',
+        restSec: 90,
+        loadTarget: '70 kg (RPE 8)',
+      },
+    ],
+    runPrescription: '5 km contínuos em Z2 (pace 5:15–5:30/km) em dias alternados.',
+    notes: 'Minha rotina pessoal separada da carteira de alunos.',
+    updatedDate: '2026-12-08',
   },
 ];
 
@@ -482,6 +525,30 @@ export const INITIAL_LOADS: LoadEntry[] = [
     rpe: 7.5,
     notes: 'Sem desconforto lombar.',
     date: '2026-12-05',
+  },
+  {
+    id: 'ld-self-1',
+    studentId: SELF_ATHLETE_ID,
+    exerciseId: 'ex-agachamento-livre',
+    exerciseName: 'Agachamento Livre (Back Squat)',
+    weightKg: 95,
+    reps: 6,
+    sets: 4,
+    rpe: 8,
+    notes: 'Treino pessoal em ritmo firme.',
+    date: '2026-12-06',
+  },
+  {
+    id: 'ld-self-2',
+    studentId: SELF_ATHLETE_ID,
+    exerciseId: 'ex-supino-reto',
+    exerciseName: 'Supino Reto com Barra',
+    weightKg: 85,
+    reps: 6,
+    sets: 4,
+    rpe: 8,
+    notes: 'Série pessoal limpa e controlada.',
+    date: '2026-12-08',
   },
 ];
 
@@ -781,6 +848,28 @@ export const INITIAL_RUNS: RunEntry[] = [
     rpe: 6.5,
     notes: 'Trote leve intercalado com caminhada.',
     date: '2026-12-05',
+  },
+  {
+    id: 'run-self-1',
+    studentId: SELF_ATHLETE_ID,
+    type: 'Rodagem',
+    distanceKm: 6.0,
+    durationMin: 31.5,
+    terrain: 'Asfalto',
+    rpe: 7.0,
+    notes: 'Treino pessoal em Z2.',
+    date: '2026-12-07',
+  },
+  {
+    id: 'run-self-2',
+    studentId: SELF_ATHLETE_ID,
+    type: 'Tempo Run',
+    distanceKm: 5.0,
+    durationMin: 23.0,
+    terrain: 'Pista',
+    rpe: 8.5,
+    notes: 'Ritmo pessoal forte nos 5km.',
+    date: '2026-12-09',
   },
 ];
 

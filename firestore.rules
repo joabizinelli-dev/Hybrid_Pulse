@@ -44,6 +44,10 @@ service cloud.firestore {
       return goal in ['Hipertrofia', 'Performance Híbrida', 'Definição & Resistência', 'Força Máxima'];
     }
 
+    function isValidHandle(handle) {
+      return handle is string && handle.size() >= 2 && handle.size() <= 32 && handle.matches('^@[a-zA-Z0-9._\\-]+$');
+    }
+
     function isValidLevel(level) {
       return level in ['Iniciante', 'Intermediário', 'Avançado'];
     }
@@ -61,16 +65,16 @@ service cloud.firestore {
       ])
       && isValidId(data.uid) && data.uid == userId
       && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
-      && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32
+      && isValidHandle(data.handle)
       && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4
-      && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+      && (!('email' in data) || (data.email is string && data.email.size() <= 120 && (data.email.size() == 0 || data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'))))
       && (!('cref' in data) || (data.cref is string && data.cref.size() <= 30))
       && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 60))
       && isValidGoal(data.goal)
       && isValidLevel(data.level)
       && isValidPlan(data.plan)
-      && (!('stripeCustomerId' in data) || (data.stripeCustomerId is string && data.stripeCustomerId.size() <= 80))
-      && (!('stripeSubscriptionId' in data) || (data.stripeSubscriptionId is string && data.stripeSubscriptionId.size() <= 80))
+      && (!('stripeCustomerId' in data) || (data.stripeCustomerId is string && data.stripeCustomerId.size() <= 80 && (data.stripeCustomerId.size() == 0 || data.stripeCustomerId.matches('^cus_[a-zA-Z0-9]+$'))))
+      && (!('stripeSubscriptionId' in data) || (data.stripeSubscriptionId is string && data.stripeSubscriptionId.size() <= 80 && (data.stripeSubscriptionId.size() == 0 || data.stripeSubscriptionId.matches('^sub_[a-zA-Z0-9]+$'))))
       && (!('subscriptionStatus' in data) || (data.subscriptionStatus is string && data.subscriptionStatus.size() <= 30))
       && (data.weeklyRunGoalKm is number) && data.weeklyRunGoalKm >= 1 && data.weeklyRunGoalKm <= 250
       && data.watchWaitlist is bool
@@ -107,6 +111,20 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidPlanItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'name', 'sets', 'reps', 'restSec', 'loadTarget'])
+        && item.keys().hasOnly(['id', 'exerciseId', 'name', 'sets', 'reps', 'restSec', 'loadTarget', 'notes'])
+        && isValidId(item.id)
+        && (!('exerciseId' in item) || isValidId(item.exerciseId))
+        && item.name is string && item.name.size() >= 1 && item.name.size() <= 80
+        && item.sets is string && item.sets.size() >= 1 && item.sets.size() <= 20
+        && item.reps is string && item.reps.size() >= 1 && item.reps.size() <= 30
+        && (item.restSec is number) && item.restSec >= 10 && item.restSec <= 600
+        && item.loadTarget is string && item.loadTarget.size() >= 1 && item.loadTarget.size() <= 40
+        && (!('notes' in item) || (item.notes is string && item.notes.size() <= 140));
+    }
+
     function isValidWorkoutPlan(data, userId) {
       return data.keys().hasAll([
         'ownerId', 'studentId', 'title', 'focus', 'daySchedule',
@@ -122,7 +140,7 @@ service cloud.firestore {
       && data.focus is string && data.focus.size() >= 1 && data.focus.size() <= 80
       && data.daySchedule is string && data.daySchedule.size() >= 1 && data.daySchedule.size() <= 60
       && data.items is list && data.items.size() <= 20
-      && (data.items.size() == 0 || (data.items[0] is map && data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 80))
+      && (data.items.size() == 0 || isValidPlanItem(data.items[0]))
       && (!('runPrescription' in data) || (data.runPrescription is string && data.runPrescription.size() <= 240))
       && (!('notes' in data) || (data.notes is string && data.notes.size() <= 240))
       && isValidDateString(data.updatedDate)
@@ -244,7 +262,7 @@ service cloud.firestore {
       ])
       && isValidId(data.uid) && data.uid == athleteId
       && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
-      && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32
+      && isValidHandle(data.handle)
       && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4
       && isValidPlan(data.plan)
       && data.focus is string && data.focus.size() >= 1 && data.focus.size() <= 60
@@ -265,7 +283,7 @@ service cloud.firestore {
       ])
       && isValidId(data.authorId)
       && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
-      && data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 32
+      && isValidHandle(data.authorHandle)
       && data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4
       && isValidPlan(data.authorPlan)
       && data.type in ['PR', 'Desafio', 'Treino', 'Corrida']
@@ -304,7 +322,7 @@ service cloud.firestore {
       ])
       && isValidId(data.authorId)
       && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
-      && data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 32
+      && isValidHandle(data.authorHandle)
       && data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4
       && isValidPlan(data.authorPlan)
       && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
@@ -455,7 +473,7 @@ service cloud.firestore {
 
     // --- Public Community Collections (No PII) ---
     match /athletes/{athleteId} {
-      allow get: if isValidId(athleteId) && isSignedIn() && isVerifiedUser();
+      allow get: if isValidId(athleteId) && isSignedIn() && isVerifiedUser() && (resource == null || existing().visibility == 'community');
       allow list: if isSignedIn() && isVerifiedUser() && existing().visibility == 'community';
       allow create: if isValidId(athleteId)
         && isOwner(athleteId)
@@ -474,7 +492,7 @@ service cloud.firestore {
     }
 
     match /communityPosts/{postId} {
-      allow get: if isValidId(postId) && isSignedIn() && isVerifiedUser();
+      allow get: if isValidId(postId) && isSignedIn() && isVerifiedUser() && (resource == null || existing().visibility == 'community');
       allow list: if isSignedIn() && isVerifiedUser() && existing().visibility == 'community';
       allow create: if isValidId(postId)
         && isSignedIn() && isVerifiedUser()
@@ -552,7 +570,7 @@ service cloud.firestore {
     }
 
     match /communityChat/{messageId} {
-      allow get: if isValidId(messageId) && isSignedIn() && isVerifiedUser();
+      allow get: if isValidId(messageId) && isSignedIn() && isVerifiedUser() && (resource == null || existing().visibility == 'community');
       allow list: if isSignedIn() && isVerifiedUser() && existing().visibility == 'community';
       allow create: if isValidId(messageId)
         && isSignedIn() && isVerifiedUser()

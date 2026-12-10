@@ -1,16 +1,27 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { ThinkingLevel } from '@google/genai';
+import {
+  ChatTurnInput,
+  formatGeminiErrorMessage,
+  generateContentWithFallback,
+  normalizeChatContents,
+} from '../lib/gemini.ts';
+import {
+  applyApiSecurityHeaders,
+  assertSafeApiOrigin,
+  checkRateLimit,
+  mapSecurityErrorResponse,
+  readBoundedJsonBody,
+  sanitizePlainText,
+  verifyOptionalFirebaseBearerToken,
+} from '../lib/security.ts';
 
 interface VercelIncomingMessage extends IncomingMessage {
   body?: unknown;
 }
 
-interface ChatMessageInput {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
 interface UserContextInput {
+  isTrainerMode?: boolean;
   name?: string;
   trainerName?: string;
   trainerSpecialty?: string;
@@ -47,106 +58,131 @@ function sendJson(res: ServerResponse, statusCode: number, data: unknown) {
   res.end(JSON.stringify(data));
 }
 
-async function readJsonBody(req: VercelIncomingMessage): Promise<Record<string, unknown>> {
-  if (req.body && typeof req.body === 'object') {
-    return req.body as Record<string, unknown>;
-  }
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-  }
-  const raw = Buffer.concat(chunks).toString('utf8').trim();
-  if (!raw) return {};
-  return JSON.parse(raw) as Record<string, unknown>;
-}
-
 export default async function handler(req: VercelIncomingMessage, res: ServerResponse) {
+  applyApiSecurityHeaders(res);
+
   if (req.method !== 'POST') {
     sendJson(res, 405, { error: 'Método não permitido.' });
     return;
   }
 
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      sendJson(res, 500, { error: 'GEMINI_API_KEY não configurada nas variáveis de ambiente da Vercel.' });
-      return;
-    }
+    assertSafeApiOrigin(req);
+    checkRateLimit(req, 'ai-coach', 25, 60_000);
+    await verifyOptionalFirebaseBearerToken(req.headers.authorization);
 
-    const body = await readJsonBody(req);
-    const messages = body.messages as ChatMessageInput[] | undefined;
+    const body = await readBoundedJsonBody(req, 65_536);
+    const messages = body.messages as ChatTurnInput[] | undefined;
     const userContext = body.userContext as UserContextInput | undefined;
 
-    if (!Array.isArray(messages) || messages.length === 0) {
-      sendJson(res, 400, { error: 'Envie pelo menos uma mensagem para o Copiloto IA.' });
+    if (!Array.isArray(messages) || messages.length === 0 || messages.length > 30) {
+      sendJson(res, 400, { error: 'Envie entre 1 e 30 mensagens para a IA.' });
       return;
     }
 
-    const lastMessage = messages[messages.length - 1];
-    if (!lastMessage?.content || typeof lastMessage.content !== 'string') {
-      sendJson(res, 400, { error: 'Mensagem inválida.' });
+    const sanitizedMessages: ChatTurnInput[] = messages
+      .filter(
+        (m) =>
+          m &&
+          (m.role === 'user' || m.role === 'assistant') &&
+          typeof m.content === 'string'
+      )
+      .map((m) => ({
+        role: m.role,
+        content: sanitizePlainText(m.content, 2000),
+      }))
+      .filter((m) => m.content.length > 0);
+
+    if (
+      sanitizedMessages.length === 0 ||
+      sanitizedMessages[sanitizedMessages.length - 1].role !== 'user'
+    ) {
+      sendJson(res, 400, { error: 'Envie uma pergunta válida do usuário para a IA.' });
       return;
     }
-
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
-    });
 
     const recentLoadsSummary =
-      userContext?.recentLoads && userContext.recentLoads.length > 0
+      userContext?.recentLoads && Array.isArray(userContext.recentLoads) && userContext.recentLoads.length > 0
         ? userContext.recentLoads
             .slice(0, 8)
-            .map((l) => `${l.exercise}: ${l.weightKg}kg x ${l.reps} reps (${l.date})`)
+            .map(
+              (l) =>
+                `${sanitizePlainText(l.exercise, 80, 'Exercício')}: ${Number(l.weightKg) || 0}kg x ${Number(l.reps) || 0} reps (${sanitizePlainText(l.date, 20, '')})`
+            )
             .join('; ')
-        : 'Nenhum registro recente para este aluno';
+        : 'Nenhum registro recente';
 
     const recentRunsSummary =
-      userContext?.recentRuns && userContext.recentRuns.length > 0
+      userContext?.recentRuns && Array.isArray(userContext.recentRuns) && userContext.recentRuns.length > 0
         ? userContext.recentRuns
             .slice(0, 6)
-            .map((r) => `${r.type}: ${r.distanceKm}km em ${r.durationMin}min (pace ${r.pace}/km em ${r.date})`)
+            .map(
+              (r) =>
+                `${sanitizePlainText(r.type, 40, 'Corrida')}: ${Number(r.distanceKm) || 0}km em ${Number(r.durationMin) || 0}min (pace ${sanitizePlainText(r.pace, 20, '-')}/km em ${sanitizePlainText(r.date, 20, '')})`
+            )
             .join('; ')
-        : 'Nenhuma corrida registrada para este aluno';
+        : 'Nenhuma corrida registrada';
 
     const prescribedSummary =
-      userContext?.prescribedWorkouts && userContext.prescribedWorkouts.length > 0
-        ? userContext.prescribedWorkouts.join(' | ')
+      userContext?.prescribedWorkouts && Array.isArray(userContext.prescribedWorkouts) && userContext.prescribedWorkouts.length > 0
+        ? userContext.prescribedWorkouts
+            .slice(0, 10)
+            .map((w) => sanitizePlainText(w, 180))
+            .filter(Boolean)
+            .join(' | ')
         : 'Nenhuma ficha ativa vinculada ainda';
 
     const nutritionSummary = userContext?.nutritionTargets
-      ? `${userContext.nutritionTargets.calories} kcal/dia (P: ${userContext.nutritionTargets.protein}g, C: ${userContext.nutritionTargets.carbs}g, G: ${userContext.nutritionTargets.fat}g)`
+      ? `${Number(userContext.nutritionTargets.calories) || 0} kcal/dia (P: ${Number(userContext.nutritionTargets.protein) || 0}g, C: ${Number(userContext.nutritionTargets.carbs) || 0}g, G: ${Number(userContext.nutritionTargets.fat) || 0}g)`
       : 'Não calculada';
 
-    const systemInstruction = `Você é o Copiloto Técnico de IA para Personal Trainers na plataforma Hybrid Pulse (iOS, Android e Desktop).
+    const trainerMode = userContext?.isTrainerMode !== false;
+    const safeTrainerName = sanitizePlainText(userContext?.trainerName, 60, 'Treinador');
+    const safeSpecialty = sanitizePlainText(userContext?.trainerSpecialty, 80, 'Treinamento Híbrido');
+    const safeName = sanitizePlainText(userContext?.name, 60, trainerMode ? 'Aluno' : 'Atleta');
+    const safeLevel = sanitizePlainText(userContext?.level, 30, 'Intermediário');
+    const safeGoal = sanitizePlainText(userContext?.goal, 60, 'Performance Híbrida');
+    const safeRestrictions = sanitizePlainText(
+      userContext?.restrictions,
+      240,
+      'Sem restrições registradas'
+    );
+    const safeStreak = Math.max(0, Math.min(10000, Number(userContext?.streakDays) || 0));
+
+    const systemInstruction = trainerMode
+      ? `Você é o Copiloto Técnico de IA para Personal Trainers na plataforma Hybrid Pulse (iOS, Android e Desktop).
 Seu interlocutor é um Personal Trainer / Profissional de Educação Física gerenciando alunos de força, hipertrofia, condicionamento híbrido e corrida.
 Responda sempre em português do Brasil, de forma técnica, objetiva, acionável e pronta para prescrição ou envio ao aluno.
 Diretrizes:
 - Estruture a resposta de forma clara (séries, repetições, RPE/RIR, pausas, progressão de carga, zonas de pace ou adaptações biomecânicas).
 - Considere o contexto do Personal Trainer e do Aluno ativo selecionado:
-  • Personal Trainer: ${userContext?.trainerName || 'Treinador'} (${userContext?.trainerSpecialty || 'Treinamento Híbrido'})
-  • Aluno em foco: ${userContext?.name || 'Aluno'} (Nível: ${userContext?.level || 'Intermediário'})
-  • Objetivo do aluno: ${userContext?.goal || 'Performance Híbrida'}
-  • Restrições / Observações clínicas: ${userContext?.restrictions || 'Sem restrições registradas'}
-  • Sequência do aluno: ${userContext?.streakDays ?? 0} dias
+  • Personal Trainer: ${safeTrainerName} (${safeSpecialty})
+  • Aluno em foco: ${safeName} (Nível: ${safeLevel})
+  • Objetivo do aluno: ${safeGoal}
+  • Restrições / Observações clínicas: ${safeRestrictions}
+  • Sequência do aluno: ${safeStreak} dias
   • Fichas prescritas atuais: ${prescribedSummary}
   • Cargas recentes do aluno: ${recentLoadsSummary}
   • Corridas recentes do aluno: ${recentRunsSummary}
   • Referência nutricional estimada: ${nutritionSummary}
 - Quando houver dor ou restrição articular, sugira substituições seguras de movimento mantendo o estímulo desejado e recomende avaliação clínica quando necessário.
-- Mantenha tom profissional de colega técnico (fisiologia, biomecânica e periodização aplicada).`;
+- Mantenha tom profissional de colega técnico.`
+      : `Você é o Personal de IA na plataforma Hybrid Pulse conversando diretamente com o aluno/atleta.
+Responda sempre em português do Brasil, com linguagem motivadora, clara, prática e segura.
+Contexto do Aluno:
+  • Nome: ${safeName} (Nível: ${safeLevel})
+  • Objetivo: ${safeGoal}
+  • Restrições / Cuidados: ${safeRestrictions}
+  • Sequência atual: ${safeStreak} dias
+  • Fichas atuais: ${prescribedSummary}
+  • Cargas recentes: ${recentLoadsSummary}
+  • Corridas recentes: ${recentRunsSummary}
+  • Referência nutricional: ${nutritionSummary}
+Oriente execução técnica, controle de esforço (RPE), hidratação e recuperação com segurança, recomendando avaliação do Personal ou médico em caso de dor aguda.`;
 
-    const historyContents = messages.slice(-10).map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content.slice(0, 2000) }],
-    }));
+    const historyContents = normalizeChatContents(sanitizedMessages);
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+    const response = await generateContentWithFallback({
       contents: historyContents,
       config: {
         systemInstruction,
@@ -156,13 +192,18 @@ Diretrizes:
 
     const reply = response.text?.trim();
     if (!reply) {
-      sendJson(res, 502, { error: 'O Copiloto IA não retornou uma resposta.' });
+      sendJson(res, 502, { error: 'A IA não retornou uma resposta.' });
       return;
     }
 
     sendJson(res, 200, { reply });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Erro interno ao consultar o Copiloto IA.';
+    const mapped = mapSecurityErrorResponse(res, error);
+    if (mapped.statusCode !== 500) {
+      sendJson(res, mapped.statusCode, { error: mapped.message });
+      return;
+    }
+    const message = formatGeminiErrorMessage(error);
     console.error('Vercel Coach API Error:', message);
     sendJson(res, 500, { error: message });
   }

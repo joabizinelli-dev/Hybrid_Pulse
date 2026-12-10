@@ -51,9 +51,10 @@ function sanitizeHandle(raw: string, fallbackName: string): string {
   const base = (raw || fallbackName || 'personal')
     .toLowerCase()
     .replace(/\s+/g, '.')
-    .replace(/[^a-z0-9._@-]/g, '');
-  const withAt = base.startsWith('@') ? base : `@${base}`;
-  return withAt.length >= 2 ? withAt.slice(0, 32) : '@personal';
+    .replace(/^@+/, '')
+    .replace(/[^a-z0-9._-]/g, '');
+  const withAt = `@${base || 'personal'}`;
+  return withAt.slice(0, 32);
 }
 
 function clampStr(val: string, max: number, fallback = '-'): string {

@@ -1,5 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
+  applyApiSecurityHeaders,
+  assertSafeApiOrigin,
+  checkRateLimit,
+  mapSecurityErrorResponse,
+  readBoundedJsonBody,
+} from '../../lib/security.ts';
+import {
   createBillingPortalSession,
   getStripeClient,
   resolveSafeAppOrigin,
@@ -16,26 +23,18 @@ function sendJson(res: ServerResponse, statusCode: number, data: unknown) {
   res.end(JSON.stringify(data));
 }
 
-async function readJsonBody(req: VercelIncomingMessage): Promise<Record<string, unknown>> {
-  if (req.body && typeof req.body === 'object') {
-    return req.body as Record<string, unknown>;
-  }
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-  }
-  const raw = Buffer.concat(chunks).toString('utf8').trim();
-  if (!raw) return {};
-  return JSON.parse(raw) as Record<string, unknown>;
-}
-
 export default async function handler(req: VercelIncomingMessage, res: ServerResponse) {
+  applyApiSecurityHeaders(res);
+
   if (req.method !== 'POST') {
     sendJson(res, 405, { error: 'Método não permitido.' });
     return;
   }
 
   try {
+    assertSafeApiOrigin(req);
+    checkRateLimit(req, 'stripe-portal', 20, 60_000);
+
     const stripe = getStripeClient();
     if (!stripe) {
       sendJson(res, 503, { configured: false, error: 'Stripe não configurado.' });
@@ -43,23 +42,17 @@ export default async function handler(req: VercelIncomingMessage, res: ServerRes
     }
 
     const verifiedUser = await verifyFirebaseBearerToken(req.headers.authorization);
-    const body = await readJsonBody(req);
+    const body = await readBoundedJsonBody(req, 32_768);
     const origin = resolveSafeAppOrigin(req);
     const portal = await createBillingPortalSession({
       stripe,
       uid: verifiedUser.uid,
-      customerId: typeof body.customerId === 'string' ? body.customerId : undefined,
+      customerId: typeof body.customerId === 'string' ? body.customerId.slice(0, 80) : undefined,
       origin,
     });
     sendJson(res, 200, portal);
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Erro ao abrir portal Stripe.';
-    const status = message.startsWith('UNAUTHORIZED:')
-      ? 401
-      : message.startsWith('NOT_FOUND:')
-        ? 404
-        : 500;
-    sendJson(res, status, { error: message });
+    const mapped = mapSecurityErrorResponse(res, error);
+    sendJson(res, mapped.statusCode, { error: mapped.message });
   }
 }
