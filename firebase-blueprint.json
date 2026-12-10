@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "UserProfileDoc": {
+      "title": "UserProfileDoc",
+      "description": "Private authenticated Personal Trainer profile, credentials, preferences, and subscription metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "cref": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "specialty": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "goal": {
+          "type": "string",
+          "enum": ["Hipertrofia", "Performance Híbrida", "Definição & Resistência", "Força Máxima"]
+        },
+        "level": { "type": "string", "enum": ["Iniciante", "Intermediário", "Avançado"] },
+        "plan": { "type": "string", "enum": ["athlete", "trainer", "free", "pro", "elite"] },
+        "stripeCustomerId": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "stripeSubscriptionId": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "subscriptionStatus": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "weeklyRunGoalKm": { "type": "number" },
+        "watchWaitlist": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "handle", "initials", "goal", "level", "plan", "weeklyRunGoalKm", "watchWaitlist", "createdAt", "updatedAt"]
+    },
+    "StudentDoc": {
+      "title": "StudentDoc",
+      "description": "Student/client managed by the Personal Trainer.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "goal": {
+          "type": "string",
+          "enum": ["Hipertrofia", "Performance Híbrida", "Definição & Resistência", "Força Máxima"]
+        },
+        "level": { "type": "string", "enum": ["Iniciante", "Intermediário", "Avançado"] },
+        "age": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "heightCm": { "type": "number" },
+        "weeklyRunGoalKm": { "type": "number" },
+        "best5kMinutes": { "type": "number" },
+        "restrictions": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "status": { "type": "string", "enum": ["Ativo", "Atenção", "Pausa"] },
+        "streakDays": { "type": "number" },
+        "lastCheckInDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "initials", "goal", "level", "age", "weightKg", "heightCm", "weeklyRunGoalKm", "best5kMinutes", "status", "streakDays", "createdAt", "updatedAt"]
+    },
+    "WorkoutPlanDoc": {
+      "title": "WorkoutPlanDoc",
+      "description": "Prescribed training sheet assigned by the Personal Trainer to a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "focus": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "daySchedule": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "items": { "type": "array" },
+        "runPrescription": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "updatedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "studentId", "title", "focus", "daySchedule", "items", "updatedDate", "createdAt", "updatedAt"]
+    },
+    "CustomExerciseDoc": {
+      "title": "CustomExerciseDoc",
+      "description": "Trainer-created custom exercise saved to their cloud library.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["Força", "Híbrido & Cardio", "Mobilidade & Core", "Funcional"] },
+        "muscleGroup": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "equipment": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "difficulty": { "type": "string", "enum": ["Base", "Intermediário", "Avançado"] },
+        "setsRecommended": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "cues": { "type": "array" },
+        "mistakes": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "muscleGroup", "equipment", "difficulty", "setsRecommended", "cues", "mistakes", "createdAt"]
+    },
+    "LoadEntryDoc": {
+      "title": "LoadEntryDoc",
+      "description": "Strength training load progression record for a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "exerciseId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "exerciseName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "weightKg": { "type": "number" },
+        "reps": { "type": "number" },
+        "sets": { "type": "number" },
+        "rpe": { "type": "number" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "exerciseId", "exerciseName", "weightKg", "reps", "sets", "rpe", "date", "createdAt"]
+    },
+    "RunEntryDoc": {
+      "title": "RunEntryDoc",
+      "description": "Running session entry logged for a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["Rodagem", "Intervalado", "Tempo Run", "Longão", "Prova"] },
+        "distanceKm": { "type": "number" },
+        "durationMin": { "type": "number" },
+        "terrain": { "type": "string", "enum": ["Asfalto", "Esteira", "Parque / Terra", "Pista"] },
+        "rpe": { "type": "number" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "distanceKm", "durationMin", "terrain", "rpe", "date", "createdAt"]
+    },
+    "ChallengeDoc": {
+      "title": "ChallengeDoc",
+      "description": "Coaching cohort consistency challenge participation and progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subtitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "targetDays": { "type": "number" },
+        "completedDays": { "type": "number" },
+        "lastCheckInDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "participants": { "type": "number" },
+        "rewardBadge": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "joined": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subtitle", "category", "targetDays", "completedDays", "participants", "rewardBadge", "joined", "createdAt", "updatedAt"]
+    },
+    "CoachMessageDoc": {
+      "title": "CoachMessageDoc",
+      "description": "Synced AI Personal Trainer Copilot conversation message.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "timestamp": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "content", "timestamp", "createdAt"]
+    },
+    "PublicAthleteDoc": {
+      "title": "PublicAthleteDoc",
+      "description": "Public non-PII trainer/athlete summary visible to signed-in community members.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "plan": { "type": "string", "enum": ["athlete", "trainer", "free", "pro", "elite"] },
+        "focus": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "streakDays": { "type": "number" },
+        "latestPR": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "visibility": { "type": "string", "enum": ["community"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "handle", "initials", "plan", "focus", "streakDays", "latestPR", "visibility", "updatedAt"]
+    },
+    "FollowingDoc": {
+      "title": "FollowingDoc",
+      "description": "Connection link owned by the signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "friendUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "friendUid", "createdAt"]
+    },
+    "CommunityPostDoc": {
+      "title": "CommunityPostDoc",
+      "description": "Achievement post shared across users in the Hybrid Pulse community.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "authorPlan": { "type": "string", "enum": ["athlete", "trainer", "free", "pro", "elite"] },
+        "type": { "type": "string", "enum": ["PR", "Desafio", "Treino", "Corrida"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "metricText": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "likesCount": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["community"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorHandle", "authorInitials", "authorPlan", "type", "title", "detail", "metricText", "likesCount", "visibility", "createdAt"]
+    },
+    "PostLikeDoc": {
+      "title": "PostLikeDoc",
+      "description": "User pulse/like marker for a community post.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "PostCommentDoc": {
+      "title": "PostCommentDoc",
+      "description": "Comment on a community achievement post.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "text", "createdAt"]
+    },
+    "CommunityChatMessageDoc": {
+      "title": "CommunityChatMessageDoc",
+      "description": "Real-time multi-user community chat message.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "authorPlan": { "type": "string", "enum": ["athlete", "trainer", "free", "pro", "elite"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "visibility": { "type": "string", "enum": ["community"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorHandle", "authorInitials", "authorPlan", "text", "visibility", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfileDoc" },
+      "description": "Private Personal Trainer profile, credentials, subscription metadata, and weekly goal."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentDoc" },
+      "description": "Roster of students managed by the Personal Trainer."
+    },
+    "/users/{userId}/workoutPlans/{planId}": {
+      "schema": { "$ref": "#/entities/WorkoutPlanDoc" },
+      "description": "Prescribed training sheets assigned to students."
+    },
+    "/users/{userId}/exercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/CustomExerciseDoc" },
+      "description": "Trainer-created custom exercises."
+    },
+    "/users/{userId}/loads/{loadId}": {
+      "schema": { "$ref": "#/entities/LoadEntryDoc" },
+      "description": "Student load progression logs."
+    },
+    "/users/{userId}/runs/{runId}": {
+      "schema": { "$ref": "#/entities/RunEntryDoc" },
+      "description": "Student running logs."
+    },
+    "/users/{userId}/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/ChallengeDoc" },
+      "description": "Consistency challenges and daily check-ins."
+    },
+    "/users/{userId}/coachMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/CoachMessageDoc" },
+      "description": "AI Personal Trainer Copilot conversation history."
+    },
+    "/users/{userId}/following/{friendUid}": {
+      "schema": { "$ref": "#/entities/FollowingDoc" },
+      "description": "Coaches and athletes followed."
+    },
+    "/athletes/{athleteId}": {
+      "schema": { "$ref": "#/entities/PublicAthleteDoc" },
+      "description": "Public coach/athlete cards (no PII) for the community tab."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPostDoc" },
+      "description": "Shared achievement feed across devices."
+    },
+    "/communityPosts/{postId}/likes/{likeUid}": {
+      "schema": { "$ref": "#/entities/PostLikeDoc" },
+      "description": "Per-user like marker on community posts."
+    },
+    "/communityPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostCommentDoc" },
+      "description": "Comments on community posts."
+    },
+    "/communityChat/{messageId}": {
+      "schema": { "$ref": "#/entities/CommunityChatMessageDoc" },
+      "description": "Real-time shared community chat messages."
+    }
+  }
+}

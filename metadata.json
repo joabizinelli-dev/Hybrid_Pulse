@@ -1,0 +1,6 @@
+{
+  "name": "Hybrid Pulse",
+  "description": "Plataforma multiplataforma (iOS, Android e Desktop) de treino híbrido com corrida, biblioteca de exercícios, histórico de cargas, desafios de constância, nutrição educativa, comunidade ao vivo e Personal Trainer com IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

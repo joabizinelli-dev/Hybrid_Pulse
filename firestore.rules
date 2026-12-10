@@ -1,0 +1,568 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidPlan(plan) {
+      return plan in ['athlete', 'trainer', 'free', 'pro', 'elite'];
+    }
+
+    function isValidGoal(goal) {
+      return goal in ['Hipertrofia', 'Performance Híbrida', 'Definição & Resistência', 'Força Máxima'];
+    }
+
+    function isValidLevel(level) {
+      return level in ['Iniciante', 'Intermediário', 'Avançado'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'name', 'handle', 'initials', 'goal', 'level', 'plan',
+        'weeklyRunGoalKm', 'watchWaitlist', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'name', 'handle', 'initials', 'email', 'cref', 'specialty',
+        'goal', 'level', 'plan', 'stripeCustomerId', 'stripeSubscriptionId',
+        'subscriptionStatus', 'weeklyRunGoalKm', 'watchWaitlist', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.uid) && data.uid == userId
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+      && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32
+      && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4
+      && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+      && (!('cref' in data) || (data.cref is string && data.cref.size() <= 30))
+      && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 60))
+      && isValidGoal(data.goal)
+      && isValidLevel(data.level)
+      && isValidPlan(data.plan)
+      && (!('stripeCustomerId' in data) || (data.stripeCustomerId is string && data.stripeCustomerId.size() <= 80))
+      && (!('stripeSubscriptionId' in data) || (data.stripeSubscriptionId is string && data.stripeSubscriptionId.size() <= 80))
+      && (!('subscriptionStatus' in data) || (data.subscriptionStatus is string && data.subscriptionStatus.size() <= 30))
+      && (data.weeklyRunGoalKm is number) && data.weeklyRunGoalKm >= 1 && data.weeklyRunGoalKm <= 250
+      && data.watchWaitlist is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'initials', 'goal', 'level', 'age', 'weightKg',
+        'heightCm', 'weeklyRunGoalKm', 'best5kMinutes', 'status', 'streakDays',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'initials', 'goal', 'level', 'age', 'weightKg',
+        'heightCm', 'weeklyRunGoalKm', 'best5kMinutes', 'restrictions',
+        'status', 'streakDays', 'lastCheckInDate', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId) && data.ownerId == userId
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+      && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4
+      && isValidGoal(data.goal)
+      && isValidLevel(data.level)
+      && (data.age is number) && data.age >= 12 && data.age <= 100
+      && (data.weightKg is number) && data.weightKg >= 30 && data.weightKg <= 250
+      && (data.heightCm is number) && data.heightCm >= 120 && data.heightCm <= 230
+      && (data.weeklyRunGoalKm is number) && data.weeklyRunGoalKm >= 1 && data.weeklyRunGoalKm <= 250
+      && (data.best5kMinutes is number) && data.best5kMinutes >= 12 && data.best5kMinutes <= 90
+      && (!('restrictions' in data) || (data.restrictions is string && data.restrictions.size() <= 240))
+      && data.status in ['Ativo', 'Atenção', 'Pausa']
+      && (data.streakDays is number) && data.streakDays >= 0 && data.streakDays <= 10000
+      && (!('lastCheckInDate' in data) || data.lastCheckInDate == null || isValidDateString(data.lastCheckInDate))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkoutPlan(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'studentId', 'title', 'focus', 'daySchedule',
+        'items', 'updatedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'studentId', 'title', 'focus', 'daySchedule',
+        'items', 'runPrescription', 'notes', 'updatedDate', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId) && data.ownerId == userId
+      && isValidId(data.studentId) && data.studentId.size() <= 80
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+      && data.focus is string && data.focus.size() >= 1 && data.focus.size() <= 80
+      && data.daySchedule is string && data.daySchedule.size() >= 1 && data.daySchedule.size() <= 60
+      && data.items is list && data.items.size() <= 20
+      && (data.items.size() == 0 || (data.items[0] is map && data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 80))
+      && (!('runPrescription' in data) || (data.runPrescription is string && data.runPrescription.size() <= 240))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 240))
+      && isValidDateString(data.updatedDate)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomExercise(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'category', 'muscleGroup', 'equipment',
+        'difficulty', 'setsRecommended', 'cues', 'mistakes', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'category', 'muscleGroup', 'equipment',
+        'difficulty', 'setsRecommended', 'cues', 'mistakes', 'createdAt'
+      ])
+      && isValidId(data.ownerId) && data.ownerId == userId
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.category in ['Força', 'Híbrido & Cardio', 'Mobilidade & Core', 'Funcional']
+      && data.muscleGroup is string && data.muscleGroup.size() >= 1 && data.muscleGroup.size() <= 80
+      && data.equipment is string && data.equipment.size() >= 1 && data.equipment.size() <= 60
+      && data.difficulty in ['Base', 'Intermediário', 'Avançado']
+      && data.setsRecommended is string && data.setsRecommended.size() >= 1 && data.setsRecommended.size() <= 60
+      && data.cues is list && data.cues.size() >= 1 && data.cues.size() <= 10
+      && data.cues[0] is string && data.cues[0].size() >= 1 && data.cues[0].size() <= 240
+      && data.mistakes is list && data.mistakes.size() >= 1 && data.mistakes.size() <= 10
+      && data.mistakes[0] is string && data.mistakes[0].size() >= 1 && data.mistakes[0].size() <= 240
+      && data.createdAt is timestamp;
+    }
+
+    function isValidLoadEntry(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'exerciseId', 'exerciseName', 'weightKg', 'reps', 'sets', 'rpe', 'date', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'studentId', 'exerciseId', 'exerciseName', 'weightKg', 'reps', 'sets', 'rpe', 'notes', 'date', 'createdAt'
+      ])
+      && isValidId(data.ownerId) && data.ownerId == userId
+      && (!('studentId' in data) || (isValidId(data.studentId) && data.studentId.size() <= 80))
+      && isValidId(data.exerciseId) && data.exerciseId.size() <= 80
+      && data.exerciseName is string && data.exerciseName.size() >= 1 && data.exerciseName.size() <= 80
+      && (data.weightKg is number) && data.weightKg > 0 && data.weightKg <= 600
+      && (data.reps is number) && data.reps >= 1 && data.reps <= 200
+      && (data.sets is number) && data.sets >= 1 && data.sets <= 50
+      && (data.rpe is number) && data.rpe >= 1 && data.rpe <= 10
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 160))
+      && isValidDateString(data.date)
+      && data.createdAt is timestamp;
+    }
+
+    function isValidRunEntry(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'type', 'distanceKm', 'durationMin', 'terrain', 'rpe', 'date', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'studentId', 'type', 'distanceKm', 'durationMin', 'terrain', 'rpe', 'notes', 'date', 'createdAt'
+      ])
+      && isValidId(data.ownerId) && data.ownerId == userId
+      && (!('studentId' in data) || (isValidId(data.studentId) && data.studentId.size() <= 80))
+      && data.type in ['Rodagem', 'Intervalado', 'Tempo Run', 'Longão', 'Prova']
+      && (data.distanceKm is number) && data.distanceKm >= 0.1 && data.distanceKm <= 250
+      && (data.durationMin is number) && data.durationMin >= 1 && data.durationMin <= 1440
+      && data.terrain in ['Asfalto', 'Esteira', 'Parque / Terra', 'Pista']
+      && (data.rpe is number) && data.rpe >= 1 && data.rpe <= 10
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 160))
+      && isValidDateString(data.date)
+      && data.createdAt is timestamp;
+    }
+
+    function isValidChallenge(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'subtitle', 'category', 'targetDays', 'completedDays',
+        'participants', 'rewardBadge', 'joined', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'subtitle', 'category', 'targetDays', 'completedDays',
+        'lastCheckInDate', 'participants', 'rewardBadge', 'joined', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId) && data.ownerId == userId
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+      && data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 160
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+      && (data.targetDays is number) && data.targetDays >= 1 && data.targetDays <= 365
+      && (data.completedDays is number) && data.completedDays >= 0 && data.completedDays <= 365
+      && (!('lastCheckInDate' in data) || data.lastCheckInDate == null || isValidDateString(data.lastCheckInDate))
+      && (data.participants is number) && data.participants >= 1 && data.participants <= 1000000
+      && data.rewardBadge is string && data.rewardBadge.size() >= 1 && data.rewardBadge.size() <= 60
+      && data.joined is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCoachMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'timestamp', 'createdAt'])
+      && data.keys().hasOnly(['ownerId', 'role', 'content', 'timestamp', 'createdAt'])
+      && isValidId(data.ownerId) && data.ownerId == userId
+      && data.role in ['user', 'assistant']
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 6000
+      && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 20
+      && data.createdAt is timestamp;
+    }
+
+    function isValidFollowing(data, userId, friendUid) {
+      return data.keys().hasAll(['ownerId', 'friendUid', 'createdAt'])
+      && data.keys().hasOnly(['ownerId', 'friendUid', 'createdAt'])
+      && isValidId(data.ownerId) && data.ownerId == userId
+      && isValidId(data.friendUid) && data.friendUid == friendUid
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPublicAthlete(data, athleteId) {
+      return data.keys().hasAll([
+        'uid', 'name', 'handle', 'initials', 'plan', 'focus',
+        'streakDays', 'latestPR', 'visibility', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'name', 'handle', 'initials', 'plan', 'focus',
+        'streakDays', 'latestPR', 'visibility', 'updatedAt'
+      ])
+      && isValidId(data.uid) && data.uid == athleteId
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+      && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32
+      && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4
+      && isValidPlan(data.plan)
+      && data.focus is string && data.focus.size() >= 1 && data.focus.size() <= 60
+      && (data.streakDays is number) && data.streakDays >= 0 && data.streakDays <= 10000
+      && data.latestPR is string && data.latestPR.size() >= 1 && data.latestPR.size() <= 60
+      && data.visibility == 'community'
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll([
+        'authorId', 'authorName', 'authorHandle', 'authorInitials', 'authorPlan',
+        'type', 'title', 'detail', 'metricText', 'likesCount', 'visibility', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'authorName', 'authorHandle', 'authorInitials', 'authorPlan',
+        'type', 'title', 'detail', 'metricText', 'likesCount', 'visibility', 'createdAt'
+      ])
+      && isValidId(data.authorId)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+      && data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 32
+      && data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4
+      && isValidPlan(data.authorPlan)
+      && data.type in ['PR', 'Desafio', 'Treino', 'Corrida']
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+      && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 300
+      && data.metricText is string && data.metricText.size() >= 1 && data.metricText.size() <= 60
+      && (data.likesCount is number) && data.likesCount >= 0 && data.likesCount <= 1000000
+      && data.visibility == 'community'
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPostLike(data, likeUid) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'createdAt'])
+      && isValidId(data.uid) && data.uid == likeUid
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPostComment(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'text', 'createdAt'])
+      && data.keys().hasOnly(['authorId', 'authorName', 'text', 'createdAt'])
+      && isValidId(data.authorId)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 200
+      && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityChatMessage(data) {
+      return data.keys().hasAll([
+        'authorId', 'authorName', 'authorHandle', 'authorInitials', 'authorPlan',
+        'text', 'visibility', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'authorName', 'authorHandle', 'authorInitials', 'authorPlan',
+        'text', 'visibility', 'createdAt'
+      ])
+      && isValidId(data.authorId)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+      && data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 32
+      && data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4
+      && isValidPlan(data.authorPlan)
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
+      && data.visibility == 'community'
+      && data.createdAt is timestamp;
+    }
+
+    // --- Private Personal Trainer Profiles & Client Subcollections ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'handle', 'initials', 'email', 'cref', 'specialty', 'goal', 'level', 'plan',
+          'stripeCustomerId', 'stripeSubscriptionId', 'subscriptionStatus',
+          'weeklyRunGoalKm', 'watchWaitlist', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /students/{studentId} {
+        allow get: if isValidId(userId) && isValidId(studentId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(studentId)
+          && isOwner(userId)
+          && isValidStudent(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(studentId)
+          && isOwner(userId)
+          && isValidStudent(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'initials', 'goal', 'level', 'age', 'weightKg', 'heightCm',
+            'weeklyRunGoalKm', 'best5kMinutes', 'restrictions', 'status',
+            'streakDays', 'lastCheckInDate', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(studentId) && isOwner(userId);
+      }
+
+      match /workoutPlans/{planId} {
+        allow get: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(planId)
+          && isOwner(userId)
+          && isValidWorkoutPlan(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(planId)
+          && isOwner(userId)
+          && isValidWorkoutPlan(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().studentId == existing().studentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'focus', 'daySchedule', 'items', 'runPrescription', 'notes', 'updatedDate', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+      }
+
+      match /exercises/{exerciseId} {
+        allow get: if isValidId(userId) && isValidId(exerciseId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(exerciseId)
+          && isOwner(userId)
+          && isValidCustomExercise(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(exerciseId) && isOwner(userId);
+      }
+
+      match /loads/{loadId} {
+        allow get: if isValidId(userId) && isValidId(loadId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(loadId)
+          && isOwner(userId)
+          && isValidLoadEntry(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(loadId) && isOwner(userId);
+      }
+
+      match /runs/{runId} {
+        allow get: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(runId)
+          && isOwner(userId)
+          && isValidRunEntry(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+      }
+
+      match /challenges/{challengeId} {
+        allow get: if isValidId(userId) && isValidId(challengeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(challengeId)
+          && isOwner(userId)
+          && isValidChallenge(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(challengeId)
+          && isOwner(userId)
+          && isValidChallenge(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedDays', 'lastCheckInDate', 'joined', 'participants', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(challengeId) && isOwner(userId);
+      }
+
+      match /coachMessages/{msgId} {
+        allow get: if isValidId(userId) && isValidId(msgId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(msgId)
+          && isOwner(userId)
+          && isValidCoachMessage(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(msgId) && isOwner(userId);
+      }
+
+      match /following/{friendUid} {
+        allow get: if isValidId(userId) && isValidId(friendUid) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(friendUid)
+          && isOwner(userId)
+          && isValidFollowing(incoming(), userId, friendUid)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(friendUid) && isOwner(userId);
+      }
+    }
+
+    // --- Public Community Collections (No PII) ---
+    match /athletes/{athleteId} {
+      allow get: if isValidId(athleteId) && isSignedIn() && isVerifiedUser();
+      allow list: if isSignedIn() && isVerifiedUser() && existing().visibility == 'community';
+      allow create: if isValidId(athleteId)
+        && isOwner(athleteId)
+        && isValidPublicAthlete(incoming(), athleteId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(athleteId)
+        && isOwner(athleteId)
+        && isValidPublicAthlete(incoming(), athleteId)
+        && incoming().uid == existing().uid
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'handle', 'initials', 'plan', 'focus', 'streakDays', 'latestPR', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn() && isVerifiedUser();
+      allow list: if isSignedIn() && isVerifiedUser() && existing().visibility == 'community';
+      allow create: if isValidId(postId)
+        && isSignedIn() && isVerifiedUser()
+        && isValidCommunityPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(postId)
+        && isSignedIn() && isVerifiedUser()
+        && isValidCommunityPost(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().visibility == existing().visibility
+        && (
+          // Action: Edit post text by author
+          (
+            existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'detail', 'metricText'])
+          )
+          ||
+          // Action: Atomic Pulse Like (+1)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && incoming().likesCount == existing().likesCount + 1
+            && !exists(/databases/$(database)/documents/communityPosts/$(postId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/communityPosts/$(postId)/likes/$(request.auth.uid))
+          )
+          ||
+          // Action: Atomic Pulse Unlike (-1)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && incoming().likesCount == existing().likesCount - 1
+            && incoming().likesCount >= 0
+            && exists(/databases/$(database)/documents/communityPosts/$(postId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/communityPosts/$(postId)/likes/$(request.auth.uid))
+          )
+        );
+      allow delete: if isValidId(postId)
+        && isSignedIn() && isVerifiedUser()
+        && existing().authorId == request.auth.uid;
+
+      match /likes/{likeUid} {
+        allow get: if isValidId(postId) && isValidId(likeUid) && isSignedIn() && isVerifiedUser();
+        allow list: if isSignedIn() && isVerifiedUser() && existing().uid == request.auth.uid;
+        allow create: if isValidId(postId) && isValidId(likeUid)
+          && isOwner(likeUid)
+          && isValidPostLike(incoming(), likeUid)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityPosts/$(postId))
+          && getAfter(/databases/$(database)/documents/communityPosts/$(postId)).data.likesCount
+             == get(/databases/$(database)/documents/communityPosts/$(postId)).data.likesCount + 1;
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(likeUid)
+          && isOwner(likeUid)
+          && exists(/databases/$(database)/documents/communityPosts/$(postId))
+          && getAfter(/databases/$(database)/documents/communityPosts/$(postId)).data.likesCount
+             == get(/databases/$(database)/documents/communityPosts/$(postId)).data.likesCount - 1;
+      }
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId) && isSignedIn() && isVerifiedUser();
+        allow list: if isSignedIn() && isVerifiedUser()
+          && exists(/databases/$(database)/documents/communityPosts/$(postId));
+        allow create: if isValidId(postId) && isValidId(commentId)
+          && isSignedIn() && isVerifiedUser()
+          && isValidPostComment(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityPosts/$(postId));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(commentId)
+          && isSignedIn() && isVerifiedUser()
+          && existing().authorId == request.auth.uid;
+      }
+    }
+
+    match /communityChat/{messageId} {
+      allow get: if isValidId(messageId) && isSignedIn() && isVerifiedUser();
+      allow list: if isSignedIn() && isVerifiedUser() && existing().visibility == 'community';
+      allow create: if isValidId(messageId)
+        && isSignedIn() && isVerifiedUser()
+        && isValidCommunityChatMessage(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(messageId)
+        && isSignedIn() && isVerifiedUser()
+        && existing().authorId == request.auth.uid;
+    }
+  }
+}
